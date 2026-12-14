@@ -1,22 +1,42 @@
 # Nik-60M 进度日志（自动执行）
 
-> 最近更新：2026-12-14 22:15（Asia/Shanghai）
+> 最近更新：2026-12-14 22:35（Asia/Shanghai）
 
-## 已完成
-- [x] 工作区检查、源盘点、设计提案（DESIGN_PROPOSAL v1.1）
-- [x] 本机环境安装到工作区 `env/`（Python 3.12.14 + torch 2.11.0+cu130），60M 基准：12,337 tok/s @ 2.83 GB（seq1024, mb12, 梯度检查点）
-- [x] git 仓库初始化；`.gitignore` 排除 env/data/ckpt/logs 等大文件
-- [x] 数据决策定稿（`pipeline/DECISIONS.md`）
-- [x] 语料构建管线（`pipeline/01_build_corpus.py`）：15 类 + 验证集 + NSFW 段落过滤 + MinHash/哈希去重
-- [ ] 语料构建完成（进行中）
-- [ ] 24K 分词器训练
-- [ ] tokenize + 三阶段混合打包
-- [ ] 60M 模型训练（smoke → 1.2B 主跑）
-- [ ] 基座评测
-- [ ] Embedding 分支
-- [ ] 决策分支
+## 里程碑
+- [x] 源盘点 / 设计提案（DESIGN_PROPOSAL v1.1）
+- [x] 本机环境装到 `env/`（Python 3.12.14 + torch 2.11.0+cu130）；基准 12,337 tok/s @ 2.83 GB（seq1024/mb12/梯度检查点）
+- [x] git 仓库初始化（`main`）；大文件 gitignore；代码/文档/小结果入库
+- [x] 决策定稿：`pipeline/DECISIONS.md`；`DATA_PLAN.md` 附最终执行配比
+- [x] 语料构建：15 类 + 验证集，**合计 2,141.5M 字符 / 1,067,218 文档**（`pipeline/build_stats.json`）
+- [x] 分词器样本：150.3M 字符 / 192,595 行（`tokenizer/nik24k_sample.txt`）
+- [ ] 24K 分词器训练（进行中，`logs/tok_train.log`）
+- [ ] 分支数据派生（进行中，`branches/data/`）
+- [ ] tokenize + 三阶段打包（`pipeline/04_tokenize_pack.py`）
+- [ ] smoke 训练 → 主跑 1.2B token（24,415 步，约 27h）
+- [ ] 基座评测（`src/eval_base.py`）
+- [ ] Embedding / 决策分支训练与评测
+
+## 语料构建实况（字符，M）
+| 类别 | 目标 chars | 实际 chars | 说明 |
+|---|---:|---:|---|
+| cn_web | 273 | 272.1 | MinHash；dedup 410 |
+| cn_industry | 128 | 126.8 | MinHash；dedup 1197 |
+| wiki | 144 | 143.3 | MinHash；dedup 981 |
+| lit | 325 | 320.6 | MinHash；NSFW 段落过滤；dedup 1628 |
+| open_rp | 156 | 155.6 | 哈希去重；NSFW |
+| final_train | 413 | 411.9 | 哈希去重；NSFW；补采后达标 |
+| webnovel | 59 | 58.4 | MinHash；NSFW |
+| cn_intimate | 65 | 64.9 | 整本长篇；NSFW 段落过滤 |
+| logic_struct | 120 | **47.8** | 源不足（logic 1.1 + 去重后 md 46.7）；缺口由再分配吸收 |
+| en_web | 284 | 283.3 | MinHash；dedup 72 |
+| en_fiction | 42 | 42.2 | 放宽 max_len；含 Gutenberg 整书 |
+| en_struct | 56 | **45.2** | Ling toolace/包/BFCL 全部用尽 |
+| code_py | 88 | 85.5 | code_clean 61.3 + 本地 .py 24.2 |
+| js_ts | 64 | **47.9** | HM/SNOW 30.3 + 本地宽扫 17.6 |
+| config_shell | 69 | **36.0** | 本地 JSON/YAML/sh/ps1 去重后 36.0 |
+
+缺口合计约 35M token（约 2.9%），`04_tokenize_pack` 的 `alloc_blocks` 会按富余类（cn_web/lit/final_train 等）自动再分配；实际配比写入 `data/mix/manifest.json` 并回填 DECISIONS。
 
 ## 关键事实（实测）
-- 语料构建目标：~2.26B 字符（15 类，含 10% 余量）；
 - 训练目标：24,415 步 × 49,152 token = 1.200B token；按 12.3k tok/s ≈ 27h；
 - 环境/数据/ckpt 都在工作区内；git 只跟踪代码与文档/小结果。

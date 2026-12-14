@@ -171,12 +171,6 @@ def write_mix(cat_mms, cat_blocks, need, stage_blocks, out_paths, shares, seed=7
                 pos += n
         rng.shuffle(labels)
         arr = np.memmap(out_paths[s], dtype=np.uint16, mode="w+", shape=(tot, seq))
-        assign = {}
-        for c in cats:
-            n = need[s][c]
-            if n <= 0:
-                continue
-            assign[c] = (rng.permutation(int((labels == cats.index(c)).sum())), n)
         for ci, c in enumerate(cats):
             n = need[s][c]
             if n <= 0:

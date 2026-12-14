@@ -73,7 +73,7 @@ CATS = {
         "sources": [dict(type="jsonl", path=os.path.join(RP_DATA, "normalized", "en_web.jsonl"), field="text", seed=22)],
     },
     "en_fiction": {
-        "target": 42, "dedup": "minhash", "filters": dict(min_len=300, max_len=40000, lang="en", nsfw=False, repo=True, boiler=False, tags=True, max_urls=4),
+        "target": 42, "dedup": "minhash", "filters": dict(min_len=300, max_len=1000000, lang="en", nsfw=False, repo=True, boiler=False, tags=True, max_urls=4),
         "sources": [dict(type="jsonl", path=os.path.join(RP_DATA, "normalized", "en_fiction.jsonl"), field="text", seed=23)],
     },
     "en_struct": {
@@ -104,7 +104,7 @@ CATS = {
 
 
 # ---------------------------------------------------------------- 源迭代器
-def iter_jsonl(path, field, need_chars, filters, seed, chunk_mb=24, max_attempts=80):
+def iter_jsonl(path, field, need_chars, filters, seed, chunk_mb=24, max_attempts=500):
     size = os.path.getsize(path)
     rnd = random.Random(seed)
     chunk = chunk_mb * 1024 * 1024
@@ -114,39 +114,53 @@ def iter_jsonl(path, field, need_chars, filters, seed, chunk_mb=24, max_attempts
         with open(path, "rb") as f:
             lines = f.read().split(b"\n")
         rnd.shuffle(lines)
-        chunks = [b"\n".join(lines)]
-    else:
-        # 大文件：把文件切成互不重叠的块，随机抽取若干块，避免重叠重复
-        nseg = max(1, size // chunk)
-        order = list(range(nseg))
-        rnd.shuffle(order)
-        chunks = []
-        with open(path, "rb") as f:
-            for seg in order[:max_attempts]:
-                f.seek(seg * chunk)
-                data = f.read(chunk)
-                a = data.find(b"\n")
-                b = data.rfind(b"\n")
-                if a >= 0 and b > a:
-                    chunks.append(data[a + 1:b])
-    for data in chunks:
-        if got >= need_chars:
-            break
-        for ln in data.split(b"\n"):
+        chunk_list = [b"\n".join(lines)]
+        for data in chunk_list:
+            for ln in data.split(b"\n"):
+                if got >= need_chars:
+                    return
+                try:
+                    rec = json.loads(ln.decode("utf-8", "ignore"))
+                except Exception:
+                    continue
+                t = rec.get(field)
+                if not isinstance(t, str):
+                    continue
+                t = process_doc(t, filters)
+                if not t:
+                    continue
+                yield t, {"src": os.path.basename(path)}
+                got += len(t)
+        return
+    # 大文件：分成互不重叠的块随机取，按块惰性读取（够量即停，不预读整段）
+    nseg = max(1, size // chunk)
+    order = list(range(nseg))
+    rnd.shuffle(order)
+    with open(path, "rb") as f:
+        for seg in order[:max_attempts]:
             if got >= need_chars:
-                break
-            try:
-                rec = json.loads(ln.decode("utf-8", "ignore"))
-            except Exception:
+                return
+            f.seek(seg * chunk)
+            data = f.read(chunk)
+            a = data.find(b"\n")
+            b = data.rfind(b"\n")
+            if a < 0 or b <= a:
                 continue
-            t = rec.get(field)
-            if not isinstance(t, str):
-                continue
-            t = process_doc(t, filters)
-            if not t:
-                continue
-            yield t, {"src": os.path.basename(path)}
-            got += len(t)
+            for ln in data[a + 1:b].split(b"\n"):
+                if got >= need_chars:
+                    return
+                try:
+                    rec = json.loads(ln.decode("utf-8", "ignore"))
+                except Exception:
+                    continue
+                t = rec.get(field)
+                if not isinstance(t, str):
+                    continue
+                t = process_doc(t, filters)
+                if not t:
+                    continue
+                yield t, {"src": os.path.basename(path)}
+                got += len(t)
 
 
 def list_files(roots, exts, prune, exclude_name, max_file_bytes, seed):

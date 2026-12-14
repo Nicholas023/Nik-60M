@@ -208,10 +208,9 @@ class Deduper:
         if h in self.exact:
             return True
         hf = hashlib.sha1(re.sub(r'\s+', '', t[:120]).encode("utf-8", "ignore")).hexdigest()
-        if hf in self.headfp and len(t) >= 80:
-            # 头部相同：对长文本只当作候选，不一定重复；短文本直接判重
-            if len(t) < 400:
-                return True
+        # 头部指纹只用于极短文本（120 字头即全文）；长文本仅靠精确哈希 + MinHash，避免同模板文件误杀
+        if hf in self.headfp and len(t) <= 120:
+            return True
         self.exact.add(h)
         self.headfp.add(hf)
         if not self.minhash:
@@ -219,18 +218,19 @@ class Deduper:
         sig = self._sig(t)
         if sig is None:
             return False
+        cur = len(self.sigs)
         bs = self.hashes // self.bands
         for bi in range(self.bands):
             key = sig[bi * bs:(bi + 1) * bs].tobytes()
             prev = self.buckets.get(key)
-            if prev is not None:
+            if prev:
                 for pi in prev:
-                    if float((self.sigs[pi] == sig).mean()) >= self.verify:
+                    if pi < cur and float((self.sigs[pi] == sig).mean()) >= self.verify:
                         return True
-                prev.append(len(self.sigs))
-            else:
-                self.buckets[key] = [len(self.sigs)]
         self.sigs.append(sig)
+        for bi in range(self.bands):
+            key = sig[bi * bs:(bi + 1) * bs].tobytes()
+            self.buckets.setdefault(key, []).append(cur)
         return False
 
 
