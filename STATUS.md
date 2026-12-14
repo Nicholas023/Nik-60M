@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-14 23:17）**：step ~670/24415，loss ~5.28，val_loss@500=5.80（ppl 331），12.5k tok/s，ETA ~26h。
+- **当前状态（2026-12-14 23:30 巡检）**：step 860/24415（3.5%），loss ~4.95，val_loss@750=5.18（ppl 178），12.4k tok/s，GPU 99%/81°C/79W，显存 3.36 GB，ETA ~26h（预计 12-16 凌晨完成）；`ckpt/latest.pt` 每 400 步更新（23:25 已存）。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（每 30 分钟，首次 23:30，target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
 - [ ] 主跑完成
