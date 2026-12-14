@@ -20,6 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *  # noqa
 
 PIPE = os.path.dirname(os.path.abspath(__file__))
+BROAD = [r"D:\DSH-Files-v2\02-DSH开发", r"D:\DSH-Files-v2\03-应用项目", r"D:\DSH-Files-v2\11-系统", r"D:\DSH-Files-v2\14-养鱼", r"D:\DSH-Files-v2\15-模型训练\Ling", r"D:\DSH-Files-v2\15-模型训练\RP-300M"]
+PRUNE_ALL = list(EXCLUDE_DIRS)
 CLEAN_DIR = os.path.join(WS, "data", "clean")
 VAL_DIR = os.path.join(WS, "data", "val")
 STATS_PATH = os.path.join(PIPE, "build_stats.json")
@@ -62,9 +64,8 @@ CATS = {
     "logic_struct": {
         "target": 120, "dedup": "hash", "filters": dict(min_len=80, max_len=12000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20),
         "sources": [
-            dict(type="jsonl", path=os.path.join(RP_DATA, "cleaned", "logic_clean.jsonl"), field="text", seed=19, cap=10, filters=dict(min_len=80, max_len=12000, lang="zh", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20)),
-            dict(type="files", roots=[HM, SNOW, r"D:\DSH-Files-v2\03-应用项目\AI服务枢纽\05-源码\dsh"], exts=[".md"], prune=list(EXCLUDE_DIRS), exclude_name=r"(CHANGELOG|LICENSE|node_modules)", max_file_bytes=300000, seed=20, filters=dict(min_len=150, max_len=60000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20)),
-            dict(type="files", roots=[r"D:\DSH-Files-v2\02-DSH开发\DSH维护\dsh-ops\node_modules"], exts=[".json"], prune=[".git", "__pycache__", ".cache", ".bin"], exclude_name=r"(package-lock|tokenizer|\.map$|\.min\.|tsconfig|eslint|prettier|babel|webpack|rollup|vite)", max_file_bytes=250000, seed=21, filters=dict(min_len=200, max_len=60000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20)),
+            dict(type="jsonl", path=os.path.join(RP_DATA, "cleaned", "logic_clean.jsonl"), field="text", seed=19, filters=dict(min_len=80, max_len=12000, lang="zh", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20)),
+            dict(type="files", roots=[HM, SNOW] + BROAD, exts=[".md"], prune=PRUNE_ALL, exclude_name=r"(CHANGELOG|LICENSE)", max_file_bytes=300000, seed=20, filters=dict(min_len=150, max_len=100000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20)),
         ],
     },
     "en_web": {
@@ -83,21 +84,20 @@ CATS = {
         "target": 88, "dedup": "hash", "filters": dict(min_len=150, max_len=8000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20),
         "sources": [
             dict(type="jsonl", path=os.path.join(RP_DATA, "cleaned", "code_clean.jsonl"), field="text", seed=25),
-            dict(type="files", roots=[HM, os.path.join(RP_DATA, ".."), r"D:\DSH-Files-v2\02-DSH开发\DSH维护", r"D:\DSH-Files-v2\03-应用项目\AI服务枢纽\05-源码"], exts=[".py"], prune=list(EXCLUDE_DIRS) + ["scripts"], exclude_name=r"(test_|conftest)", max_file_bytes=300000, seed=26, filters=dict(min_len=150, max_len=30000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20)),
+            dict(type="files", roots=[HM, os.path.join(RP_DATA, ".."), r"D:\DSH-Files-v2\02-DSH开发\DSH维护"] + BROAD, exts=[".py"], prune=PRUNE_ALL, exclude_name=r"(test_|conftest|setup\.py$)", max_file_bytes=300000, seed=26, filters=dict(min_len=150, max_len=80000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=20)),
         ],
     },
     "js_ts": {
         "target": 64, "dedup": "hash", "filters": dict(min_len=100, max_len=80000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=30),
         "sources": [
-            dict(type="files", roots=[HM, SNOW], exts=[".ts", ".tsx", ".js", ".mjs", ".cjs"], prune=list(EXCLUDE_DIRS), exclude_name=r"(\.d\.ts$|\.min\.|\.map$|CHANGELOG|LICENSE|\.test\.|\.spec\.)", max_file_bytes=350000, seed=27),
-            dict(type="files", roots=[DSHNM], exts=[".js", ".mjs", ".cjs"], prune=[".git", "__pycache__", ".cache", ".bin"], exclude_name=r"(\.min\.|\.map$|\.test\.|\.spec\.|bundle|chunk)", max_file_bytes=200000, seed=28),
+            dict(type="files", roots=[HM, SNOW], exts=[".ts", ".tsx", ".js", ".mjs", ".cjs"], prune=PRUNE_ALL, exclude_name=r"(\.d\.ts$|\.min\.|\.map$|CHANGELOG|LICENSE|\.test\.|\.spec\.)", max_file_bytes=350000, seed=27, filters=dict(min_len=100, max_len=120000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=30)),
+            dict(type="files", roots=BROAD, exts=[".ts", ".tsx", ".js", ".mjs", ".cjs"], prune=PRUNE_ALL, exclude_name=r"(\.d\.ts$|\.min\.|\.map$|CHANGELOG|LICENSE|\.test\.|\.spec\.)", max_file_bytes=350000, seed=28, filters=dict(min_len=100, max_len=120000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=30)),
         ],
     },
     "config_shell": {
         "target": 69, "dedup": "hash", "filters": dict(min_len=60, max_len=60000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=30),
         "sources": [
-            dict(type="files", roots=[DSHNM], exts=[".json", ".yaml", ".yml", ".toml", ".ini", ".sh", ".ps1"], prune=[".git", "__pycache__", ".cache", ".bin"], exclude_name=r"(package-lock|tokenizer|\.map$|\.min\.|lock\.json|yarn\.lock|pnpm-lock)", max_file_bytes=300000, seed=29),
-            dict(type="files", roots=[HM, SNOW, RP], exts=[".json", ".yaml", ".yml", ".toml", ".ini", ".sh", ".ps1"], prune=list(EXCLUDE_DIRS), exclude_name=r"(package-lock|tokenizer|\.map$|\.min\.|lock\.json|yarn\.lock|pnpm-lock)", max_file_bytes=300000, seed=30),
+            dict(type="files", roots=[HM, SNOW, RP, r"D:\DSH-Files-v2\02-DSH开发\DSH维护"] + BROAD, exts=[".json", ".yaml", ".yml", ".toml", ".ini", ".sh", ".ps1"], prune=PRUNE_ALL, exclude_name=r"(package-lock|tokenizer|\.map$|\.min\.|lock\.json|yarn\.lock|pnpm-lock|tsconfig|eslint|prettier)", max_file_bytes=300000, seed=29, filters=dict(min_len=60, max_len=100000, lang="any", nsfw=False, repo=False, boiler=False, tags=False, max_urls=30)),
         ],
     },
 }
@@ -109,18 +109,30 @@ def iter_jsonl(path, field, need_chars, filters, seed, chunk_mb=24, max_attempts
     rnd = random.Random(seed)
     chunk = chunk_mb * 1024 * 1024
     got = 0
-    attempts = 0
-    while got < need_chars and attempts < max_attempts:
-        attempts += 1
-        off = rnd.randrange(0, max(1, size - chunk - 1)) if size > chunk else 0
+    if size <= 2 * chunk:
+        # 小文件：整读后打乱行序，避免重复采样同一批文档
         with open(path, "rb") as f:
-            f.seek(off)
-            data = f.read(chunk)
-        a = data.find(b"\n")
-        b = data.rfind(b"\n")
-        if a < 0 or b <= a:
-            continue
-        for ln in data[a + 1:b].split(b"\n"):
+            lines = f.read().split(b"\n")
+        rnd.shuffle(lines)
+        chunks = [b"\n".join(lines)]
+    else:
+        # 大文件：把文件切成互不重叠的块，随机抽取若干块，避免重叠重复
+        nseg = max(1, size // chunk)
+        order = list(range(nseg))
+        rnd.shuffle(order)
+        chunks = []
+        with open(path, "rb") as f:
+            for seg in order[:max_attempts]:
+                f.seek(seg * chunk)
+                data = f.read(chunk)
+                a = data.find(b"\n")
+                b = data.rfind(b"\n")
+                if a >= 0 and b > a:
+                    chunks.append(data[a + 1:b])
+    for data in chunks:
+        if got >= need_chars:
+            break
+        for ln in data.split(b"\n"):
             if got >= need_chars:
                 break
             try:
@@ -145,7 +157,18 @@ def list_files(roots, exts, prune, exclude_name, max_file_bytes, seed):
             files.append(root)
             continue
         for dp, dns, fns in os.walk(root):
-            dns[:] = [d for d in dns if d not in prune]
+            keep = []
+            for d in dns:
+                if d in prune or d in ("node_modules", ".pnpm"):
+                    continue
+                p = os.path.join(dp, d)
+                try:
+                    if os.path.islink(p) or os.path.isjunction(p):
+                        continue
+                except Exception:
+                    pass
+                keep.append(d)
+            dns[:] = keep
             for fn in fns:
                 ext = os.path.splitext(fn)[1].lower()
                 if ext not in exts:

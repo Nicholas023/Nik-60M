@@ -62,7 +62,11 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 | `_probe_audit2.py` / `_probe_audit3.py` / `_lit_sources_fast.py` | 审计脚本（可弃） |
 | `STATUS:` | 0 字节、文件名带冒号的遗留文件，来源不明；不要依赖，确认后可删 |
 
-无 git 仓库。
+**git 工作流（2026-12-14 起）**：
+- 仓库已在工作区根初始化（`git -C .`，分支 `main`）。`.gitignore` 排除 `env/`、`data/`、`ckpt/`、`logs/`、`_audit_tmp/`、`tok/`、`_*` 草稿、`*.bin`、`*.pt` 等大文件；**入库的只有代码、文档、小结果 JSON**（`pipeline/*.json`、`tokenizer/*.meta.json`、`eval/*.json`）。
+- 提交规范：`type: 摘要`（feat/fix/data/train/eval/docs/chore）；每个阶段结束/里程碑后提交一次。
+- 文档：`STATUS.md`（进度日志）、`pipeline/DECISIONS.md`（执行决策）、`pipeline/build_stats.json`（语料构建统计）。
+- 不要对 `data/`、`env/`、`ckpt/` 执行 `git add -f`。
 
 ## 四、上游数据源：RP-300M（只读）
 
@@ -109,7 +113,7 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 1. **目标不变**：60M 中文聊天基座 + Embedding（记忆检索）+ 决策（情绪/关系/策略）两条分支（`DATA_PLAN.md`）。
 2. **词表 24K**（`DATA_PLAN.md`）。实测支持：20K/48K 分词器中文压缩率 0.72/0.60 token/字，插值 24K 约 0.69~0.70；d=512 下 24K embedding 占 20.7%（48K 会到 34.2%）。**24K 保留，32K 为上限，48K 不建议**。
 3. **训练在本机**（RTX 3050 Ti 4 GB），不是云上 3080 Ti；方案与预算按 4 GB 显存与实测 12.3k token/s 约束。
-4. **当前阶段不训练分词器**（用户明确指示，2026-12-14）；分词器部分只出设计。
+4. **只训练 24K 一个分词器**：用户先要求「不要直接训练分词器」，后在 2026-12-14 授权「剩下的你全自动执行」，故按设计训练 `tokenizer/nik24k`；不再训练旧版/对照词表（20K/48K 仅作压缩率对照）。
 5. **数据只读引用 RP-300M**：不复制原始数据，不复用 48K token 分片；最终词表确定后重新编码。
 6. **不要静默改 `DATA_PLAN.md` 的比例**：数据实际构成不符要回到讨论；`DESIGN_PROPOSAL.md` §7 单列差异待拍板。
 7. **两分支无现成标注**：全库无 embedding 正负对/检索评测集，无轮级情绪/关系/策略标签；`intimacy_*` 是情色/亲密描写强度打分，**不是关系状态标签**。后续需按 `_audit_tmp/posttrain-assets/REPORT.md` 的建议构造。
@@ -145,14 +149,17 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 - **分词器样本配比**：中文 80%（通用/科普/行业 26%、百科 12%、文学 14%、对话/RP 18%、网文 5%、逻辑/结构化 3% 等，见 DESIGN_PROPOSAL §3.3）、英文 12%、代码 8%。
 - **待拍板**：`DATA_PLAN.md` 与提案的 8 处差异（§7）；`cn_intimate` 的 NSFW 过滤策略；是否用 15~20M 代理消融。
 
-## 八、下一步（按序）
+## 八、当前执行进度与下一步（自动执行，维护于 STATUS.md）
 
-0. ~~搭训练环境 + 吞吐验收~~ **已完成（2026-12-14）**：`env\python` + torch 2.11.0+cu130，CUDA/bf16/SDPA 冒烟通过，60M 实测 12.3k tok/s @2.83 GB（详见 DESIGN_PROPOSAL §5.5）；
-1. 确认 `DESIGN_PROPOSAL.md` §7 差异与 NSFW 策略；
-2. 按 §4 做数据清洗：剔 `s2_stitched_32k`/`.bak`、`lit` 分层、`cn_intimate` 归网文、MinHash 去重、质量过滤、按类留 1% held-out；
-3. 补 7% 缺口素材（Ling 英文工具调用；deepseek-harness-master/SnowLuma 的 TS；JSON/YAML/配置）；
-4. 训练 24K 分词器（**需确认后再做；当前不做**）；
-5. 代理消融 + 60M×0.3B 验证 → 主跑 1.0~1.2B → 分支（Embedding / 决策）。
+- 0. ~~环境 + 吞吐验收~~ 完成；
+- 1. ~~差异与 NSFW 策略定稿~~ 完成（`pipeline/DECISIONS.md`；DATA_PLAN 已附最终执行配比）；
+- 2. 语料清洗/去重/验证集构建：`pipeline/01_build_corpus.py`（输出 `data/clean/`、`data/val/`，统计 `pipeline/build_stats.json`）；
+- 3. 缺口素材并入 9/12/13/14/15 类（同脚本）；
+- 4. 分词器：`pipeline/02_build_tok_sample.py` → `pipeline/03_train_tokenizer.py`（输出 `tokenizer/nik24k.model`、`nik24k_meta.json`）；
+- 5. tokenize + 三阶段打包：`pipeline/04_tokenize_pack.py`（`data/tokens/`、`data/mix/stage{1,2,3}.bin`、`val.bin`、`manifest.json`）；
+- 6. 模型与训练：`src/model.py`、`src/train.py`（配置 `config.py`；ckpt `ckpt/`；日志 `logs/`）；smoke → 全量 1.2B（24,415 步 ≈ 27h）；
+- 7. 基座评测 `src/eval_base.py` → 分支 `branches/embedding`、`branches/decision`。
+- 更细的进度勾选见 `STATUS.md`。
 
 ## 九、常用路径速查
 

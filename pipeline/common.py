@@ -34,7 +34,7 @@ BOILER_RE = re.compile(
     r'转载请注明|站长|网站优化|SEO|关键词|更多精彩|长按二维码|阅读原文|分享到'
 )
 
-EXCLUDE_DIRS = set(['.git', '__pycache__', '.venv', '.venv-train', 'node_modules', '.dsh-ops', 'dist', '.turbo'])
+EXCLUDE_DIRS = set(['.git', '__pycache__', '.venv', '.venv-train', 'node_modules', '.pnpm', '.dsh-ops', 'dist', 'build', '.next', 'site-packages', 'coverage', 'htmlcov', '.turbo', 'worktrees'])
 
 
 def norm_text(t):

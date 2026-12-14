@@ -1,0 +1,83 @@
+# Nik-60M 执行决策记录（自动执行定稿，2026-12-14）
+
+> 用户在 2026-12-14 指示：「不搞这个了，剩下的你全自动执行吧，我不打扰你了」+「用 git 管理工作区」。
+> 据此，以下决策由执行代理定稿并记录；与 `DATA_PLAN.md` 初稿的差异均为显式变更，不是静默修改。
+
+## 0. 授权与范围
+- 用户授权：全自动执行剩余流程（数据定稿 → 清洗 → 分词器 → 预训练 → 评测 → 分支）。
+- 用户此前要求「先不训练分词器」；随后的「剩下的全自动执行」视为放行：24K 分词器按设计训练（仅此一个），不再训练其他词表。
+- 工作区用 git 管理；大文件（env/data/ckpt/logs）gitignore，代码/文档/关键结果 JSON 入库。
+
+## 1. 最终预训练配比（三阶段，总 1.200B token）
+分阶段 share（%）：
+
+| 类别 | S1 广谱 900M | S2 高质量 180M | S3 退火 120M | 总 token（估算） |
+|---|---:|---:|---:|---:|
+| cn_web | 15.0 | 14.0 | 8.0 | 171.2M |
+| cn_industry | 7.0 | 7.0 | 3.0 | 80.4M |
+| wiki | 8.0 | 9.0 | 2.0 | 90.9M |
+| lit | 16.0 | 20.0 | 20.0 | 204.0M |
+| open_rp | 7.0 | 6.0 | 20.0 | 97.8M |
+| final_train | 21.0 | 19.0 | 30.0 | 259.2M |
+| webnovel | 3.0 | 3.0 | 4.0 | 37.2M |
+| cn_intimate | 4.0 | 2.0 | 1.0 | 40.8M |
+| logic_struct | 3.0 | 5.0 | 3.0 | 40.2M |
+| en_web | 7.0 | 6.0 | 5.0 | 78.0M |
+| en_fiction | 1.0 | 1.0 | 0.5 | 11.4M |
+| en_struct | 2.0 | 1.0 | 1.0 | 21.0M |
+| code_py | 2.3 | 3.0 | 1.2 | 27.5M |
+| js_ts | 1.7 | 2.0 | 0.8 | 20.0M |
+| config_shell | 2.0 | 2.0 | 0.5 | 22.0M |
+
+（上表为设计权重；实际块数由 `data/mix/manifest.json` 记录，若某类供给不足会按比例再分配。）
+
+**相对 DATA_PLAN 初稿的显式差异和理由**：
+1. 文学/自然叙事 25% → 约 17%（S1 16%）：`lit_clean` 实为翻译轻小说/网文（96% `pretrain_zh`），不是经典文学；高比例不利于对话目标。
+2. 对话与 RP 25% → 约 28%（S1 27%：open_rp 7 + final_train 21）：聊天基座与两个分支的核心语料，且 `final_train` 供给充足（~1B 字）。
+3. 网文 5% → 约 7%：把原先无归属的 `cn_intimate`（整本言情/成人向长篇）归入网文层，与 `webnovel_0` 合计。
+4. 代码及配置 5% → 约 5.8%，内部 **Python 2.3 / JS-TS 1.7 / Shell-JSON-YAML-配置 2.0**：`code_clean` 实际仅 73.0M 字符（≈24.8M token）+ 本地 .py ≈9M 字符；Python 无法按 3% 供给，故下调并提高 JS/TS、配置比例（均有用本地项目素材）。
+5. 新增「逻辑/结构化」约 3.3%：因 `logic_clean` 仅 ~2M 字符，补 Markdown 文档 + 结构化文本（来自本机项目文档/配置），占比较初稿「逻辑/格式化 4%」略降。
+6. 英文 10% → 约 9.3%：en_web 6.5 / en_fiction 0.95 / en_struct 1.75；S3 退火以中文对话为主导致略低。
+7. 中文 Wiki/科普/行业 30% → 约 28.5%（S1 30%：cn_web 15 + cn_industry 7 + wiki 8），其中 cn_web（FineWeb-Edu-Chinese V2.1）作为通用科普/行业主力纳入（RegMix 证据：网页语料与下游最相关）。
+8. 无 cn_web 独立槽位的问题：并入「通用/科普/行业」；`cn_intimate` 归网文。
+
+## 2. NSFW 过滤策略（cn_intimate 等）
+- 依据 RP-300M `scripts/02_score_intimacy.py` v2 的 35 个无歧义强指涉词（STRONG 词表），对叙事/对话类中文语料（cn_intimate、webnovel、lit、open_rp、final_train）做**段落级**过滤：含 STRONG 词的段落删除；若单文档删除段落占比 >35% 则整篇丢弃。
+- 保留亲密/情感/关系描写（INTIMATE 轴不做过滤），符合聊天/RP 场景需要；不保留硬核色情段落。
+- 该策略在 `pipeline/common.py::drop_explicit_paras` 中实现，可复现。
+
+## 3. 数据源与排除
+- 继续只读引用 RP-300M；**不复制原始数据**，只把清洗后文本落到 `data/clean/`；不复用 48K 分片。
+- 排除：`longdocs/s2_stitched_32k.jsonl`（RP 对话拼接，重复）、`longdocs/stitched_books.jsonl`（webnovel 同源重切）、`*.bak`。
+- `lit_clean` 全量按 source 使用（96.2% pretrain_zh + 3.8% novel_text），不整文件当经典文学。
+- 去重：网页类（cn_web / cn_industry / wiki / lit / webnovel / cn_intimate / en_web / en_fiction）用 **MinHash LSH**（5-gram、16 hash、4 band、校验阈值 0.62）；短文本类（open_rp / final_train 等）用精确哈希 + 120 字头指纹；跨类用精确哈希。
+- 质量过滤：长度、语种比、URL/HTML/模板噪声、行重复与 10-gram 重复、cn_web/cn_industry 的 SEO 模板行。
+- 验证集：按文档哈希 1/400 留出到 `data/val/`；训练时再混成 `data/mix/val.bin`（1024 块 × 1024 token）。
+- 缺口素材来源：
+  - en_struct：Ling `题库/_raw/toolace.json`、`包/*.json`、`BFCL_v3_*.json`、`bfcl_stage.jsonl`；
+  - js_ts、config_shell、logic_struct、code_py 补充：`D:\DSH-Files-v2` 下本地项目（harness-master、SnowLuma、DSH维护、各应用项目）的 TS/JS/JSON/YAML/Markdown/Python；排除 node_modules（pnpm 嵌套导致 430 万文件，不扫）、.venv、.dsh-ops、dist 等。
+
+## 4. 分词器
+- 24,000 词表 SentencePiece BPE；byte_fallback=True；character_coverage=0.9995；normalization_rule_name=identity；特殊 token 10 个（`<|endoftext|>` 等）。
+- 样本 150M 字符：中文 80%（cn_web 19 / cn_industry 9 / wiki 12 / lit 14 / open_rp 7 / final_train 11 / webnovel 3 / cn_intimate 2 / logic_struct 3）、英文 12%（en_web 6 / en_fiction 3 / en_struct 3）、代码 8%（Python 3 / JS-TS 2 / config 3）。
+- 只训练这一个 24K 分词器（用户已放行），不再训练旧版或对照词表；用 RP-300M 的 20K/48K 模型只做压缩率对照。
+
+## 5. 模型与训练（与 DESIGN_PROPOSAL v1.1 一致）
+- 架构：d=512 / 15 层 / 8Q4KV GQA(hd64) / FFN 1536 SwiGLU / RMSNorm / RoPE(θ=10000) / tied embeddings / V=24000 → 59.49M。
+- 批：seq=1024, mb=12, accum=4 → 49,152 token/step；
+- 步数：S1 18,311 步（900.0M）+ S2 3,662 步（180.0M）+ S3 2,442 步（120.0M）= 24,415 步 = 1.200B token。
+- 优化：AdamW β=(0.9,0.95)、wd=0.1（norm 不衰减）、grad clip=1.0、bf16 autocast、梯度检查点、SDPA；LR 峰值 6e-4，warmup 200 步，cosine 降到 6e-5；
+- 保存：每 400 步 `ckpt/latest.pt`；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B 存 `step_XXXXX.pt`；每 250 步在 val.bin（0.5M token）上算验证 loss。
+- 说明：原计划的「单独 0.3B 快速验证跑」并入主跑早期里程碑（0.3B 处评估），以节省 ~7h；主跑前另做 40 步 smoke test 验证代码与 loss 下降。
+- 省去 15~20M 代理模型配比消融（时间约束），配比依据文献与源盘点制定，误差留待后续；已在文档中注明。
+
+## 6. 分支（在基座完成后执行）
+- Embedding：基座 mean-pooling + 对比学习（InfoNCE），数据按 `_audit_tmp/posttrain-assets/REPORT.md` 建议从 worldbooks↔dialogues 构造（按 wb_idx 留出世界防泄漏）；MRL 维度 64/128/256/512；评测 Recall@k。
+- 决策：基座 + 多头分类（tone 10 类、hint 15 类、以及关系/冲突/题材等弱标签）；数据=final_train 元数据 + seeds 关系等；按世界重切防泄漏；报告可见标签的类别指标与局限。
+- 公开数据集（CPED/ESConv 等）本机 HTTPS 不通，无法下载，改用本地弱标签 + 诚实说明缺口。
+
+## 7. 已知限制
+- 本地 `cn_web` 为 V2.1，MinHash 只覆盖抽样池内近似重复；与全网去重不可比。
+- 代码/配置/结构化语料来自本机项目，语域偏 DSH 生态，与通用代码分布有偏。
+- 决策分支只有弱标签（tone/hint 是生成前条件，非可观测的情绪/策略）；不要把它当真实情绪标注。
+- 单卡 3050 Ti 4GB：训练期间不能并发跑其他 GPU 任务；笔记本长时间满载可能降频，吞吐按实测为准。

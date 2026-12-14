@@ -1,30 +1,25 @@
 {
   "logic_struct": {
     "target_chars": 6000000.0,
-    "chars": 6003026,
-    "docs": 2995,
-    "val_docs": 7,
-    "val_chars": 18890,
+    "chars": 5746535,
+    "docs": 2927,
+    "val_docs": 4,
+    "val_chars": 10613,
     "sources": {
       "s0": {
-        "chars": 1113191,
-        "docs": 10676,
-        "dedup_dropped": 8545
+        "chars": 1113299,
+        "docs": 4520,
+        "dedup_dropped": 2388
       },
       "s1": {
-        "chars": 4810505,
-        "docs": 833,
-        "dedup_dropped": 17
-      },
-      "s2": {
-        "chars": 79330,
-        "docs": 55,
-        "dedup_dropped": 0
+        "chars": 4633236,
+        "docs": 846,
+        "dedup_dropped": 47
       }
     },
-    "dedup_dropped": 8562,
+    "dedup_dropped": 2435,
     "filter_dropped": 0,
-    "elapsed_s": 9.4
+    "elapsed_s": 11.7
   },
   "en_struct": {
     "target_chars": 2800000.0,
@@ -42,5 +37,61 @@
     "dedup_dropped": 0,
     "filter_dropped": 0,
     "elapsed_s": 0.4
+  },
+  "config_shell": {
+    "target_chars": 3450000.0,
+    "chars": 3163294,
+    "docs": 1411,
+    "val_docs": 1,
+    "val_chars": 631,
+    "sources": {
+      "s0": {
+        "chars": 3163294,
+        "docs": 1602,
+        "dedup_dropped": 190
+      }
+    },
+    "dedup_dropped": 190,
+    "filter_dropped": 0,
+    "elapsed_s": 13.7
+  },
+  "js_ts": {
+    "target_chars": 3200000.0,
+    "chars": 3204768,
+    "docs": 505,
+    "val_docs": 0,
+    "val_chars": 0,
+    "sources": {
+      "s0": {
+        "chars": 3199958,
+        "docs": 510,
+        "dedup_dropped": 6
+      },
+      "s1": {
+        "chars": 4810,
+        "docs": 1,
+        "dedup_dropped": 0
+      }
+    },
+    "dedup_dropped": 6,
+    "filter_dropped": 0,
+    "elapsed_s": 10.5
+  },
+  "cn_web": {
+    "target_chars": 273000000.0,
+    "chars": 272101199,
+    "docs": 198534,
+    "val_docs": 480,
+    "val_chars": 639468,
+    "sources": {
+      "s0": {
+        "chars": 272101199,
+        "docs": 199424,
+        "dedup_dropped": 410
+      }
+    },
+    "dedup_dropped": 410,
+    "filter_dropped": 0,
+    "elapsed_s": 112.8
   }
 }
