@@ -13,7 +13,8 @@
 - [x] 分支数据派生：`branches/data/`（embed 120K 对 / val 4,892 条记忆、1,200 query；decision 120K/12K）
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
-- [x] **主跑 1.2B 已启动（detached pid 写入 `logs/train_main.pid`，日志 `logs/train_main.out`）**；ETA ~28.5h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
+- [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
+- 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
 - [ ] 主跑完成
 - [ ] 基座评测（`src/eval_base.py`）
 - [ ] Embedding / 决策分支训练与评测
