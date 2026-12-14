@@ -1,0 +1,124 @@
+{
+  "vocab_size": 24000,
+  "specials": {
+    "<|endoftext|>": 1,
+    "<|pad|>": 2,
+    "<|unk|>": 3,
+    "<|system|>": 4,
+    "<|user|>": 5,
+    "<|assistant|>": 6,
+    "<|memory|>": 7,
+    "<|tool|>": 8,
+    "<|im_start|>": 9,
+    "<|im_end|>": 10
+  },
+  "cjk_single_pieces": 4866,
+  "latin_pieces": 2166,
+  "per_cat": {
+    "cn_industry": {
+      "chars": 124159,
+      "tokens": 72572,
+      "tok_per_char": 0.5845,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "cn_intimate": {
+      "chars": 0,
+      "tokens": 0,
+      "tok_per_char": 0.0,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "cn_web": {
+      "chars": 120337,
+      "tokens": 81391,
+      "tok_per_char": 0.6764,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "code_py": {
+      "chars": 121193,
+      "tokens": 46688,
+      "tok_per_char": 0.3852,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "config_shell": {
+      "chars": 45178,
+      "tokens": 18438,
+      "tok_per_char": 0.4081,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "en_fiction": {
+      "chars": 21688,
+      "tokens": 7635,
+      "tok_per_char": 0.352,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "en_struct": {
+      "chars": 4796,
+      "tokens": 1665,
+      "tok_per_char": 0.3472,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "en_web": {
+      "chars": 120565,
+      "tokens": 38019,
+      "tok_per_char": 0.3153,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "final_train": {
+      "chars": 120770,
+      "tokens": 79378,
+      "tok_per_char": 0.6573,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "js_ts": {
+      "chars": 121138,
+      "tokens": 41377,
+      "tok_per_char": 0.3416,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "lit": {
+      "chars": 121360,
+      "tokens": 83211,
+      "tok_per_char": 0.6857,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "logic_struct": {
+      "chars": 95928,
+      "tokens": 34839,
+      "tok_per_char": 0.3632,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "open_rp": {
+      "chars": 120608,
+      "tokens": 80620,
+      "tok_per_char": 0.6684,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "webnovel": {
+      "chars": 120923,
+      "tokens": 80660,
+      "tok_per_char": 0.667,
+      "unk": 0,
+      "roundtrip_ok": true
+    },
+    "wiki": {
+      "chars": 120074,
+      "tokens": 85037,
+      "tok_per_char": 0.7082,
+      "unk": 0,
+      "roundtrip_ok": true
+    }
+  }
+}

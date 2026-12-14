@@ -1,0 +1,21 @@
+{
+  "total_chars": 150340063,
+  "lines": 192595,
+  "shares": {
+    "cn_web": 0.19,
+    "cn_industry": 0.09,
+    "wiki": 0.12,
+    "lit": 0.14,
+    "open_rp": 0.07,
+    "final_train": 0.11,
+    "webnovel": 0.03,
+    "cn_intimate": 0.02,
+    "logic_struct": 0.03,
+    "en_web": 0.06,
+    "en_fiction": 0.03,
+    "en_struct": 0.03,
+    "code_py": 0.03,
+    "js_ts": 0.02,
+    "config_shell": 0.03
+  }
+}

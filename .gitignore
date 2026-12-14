@@ -31,3 +31,8 @@ __pycache__/
 !pipeline/**/*.json
 !tokenizer/*.model
 !tokenizer/*.vocab
+
+# tokenizer 大文件
+tokenizer/parts/
+tokenizer/*sample*.txt
+tokenizer/*.txt
