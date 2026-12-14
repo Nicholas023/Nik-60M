@@ -30,8 +30,14 @@ def load_base(ckpt_path=None, dev="cuda"):
 
 
 def load_sp():
+    """sentencepiece C++ 层不认含中文的绝对路径；切到工作区用相对路径加载。"""
     import sentencepiece as spm
-    return spm.SentencePieceProcessor(model_file=os.path.join(WS, "tokenizer", "nik24k.model"))
+    old = os.getcwd()
+    os.chdir(WS)
+    try:
+        return spm.SentencePieceProcessor(model_file="tokenizer/nik24k.model")
+    finally:
+        os.chdir(old)
 
 
 def encode_texts(sp, texts, max_len):

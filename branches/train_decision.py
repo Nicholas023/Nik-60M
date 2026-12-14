@@ -4,6 +4,7 @@
 用法：python branches/train_decision.py --batch 64 --epochs 1 --lr 6e-5 --maxlen 256
 """
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -60,11 +61,16 @@ def main():
     ap.add_argument("--maxlen", type=int, default=256)
     ap.add_argument("--eval-every", type=int, default=300)
     ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--dev", default="cuda")
+    ap.add_argument("--max-train", type=int, default=0)
+    ap.add_argument("--max-val", type=int, default=0)
+    ap.add_argument("--out", default="")
     args = ap.parse_args()
     os.chdir(WS)
-    os.makedirs(OUT, exist_ok=True)
+    out_dir = args.out or OUT
+    os.makedirs(out_dir, exist_ok=True)
     torch.manual_seed(args.seed); np.random.seed(args.seed)
-    dev = "cuda"
+    dev = args.dev
     data_dir = os.path.join(WS, "branches", "data")
     meta = json.load(open(os.path.join(data_dir, "meta.json"), encoding="utf-8"))
     sizes = {"tone": len(meta["tone"]), "hint": len(meta["hint"]), "调性": len(meta["tone"])}
@@ -72,6 +78,10 @@ def main():
         sizes[k] = len(meta["seed_vals"][k])
     train = [json.loads(l) for l in open(os.path.join(data_dir, "decision_train.jsonl"), encoding="utf-8")]
     val = [json.loads(l) for l in open(os.path.join(data_dir, "decision_val.jsonl"), encoding="utf-8")]
+    if args.max_train:
+        train = train[:args.max_train]
+    if args.max_val:
+        val = val[:args.max_val]
     print("[DATA] train=%d val=%d tasks=%s" % (len(train), len(val), {k: sizes[k] for k in TASKS}), flush=True)
     sp = load_sp()
     tr_arr, tr_mask = encode_texts(sp, [r["text"] for r in train], args.maxlen)
@@ -142,7 +152,8 @@ def main():
             lr = args.lr * min(1.0, (step + 1) / 50) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / max(1, total_steps))))
             for g in opt.param_groups:
                 g["lr"] = lr
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            ac = torch.autocast("cuda", dtype=torch.bfloat16) if dev == "cuda" else contextlib.nullcontext()
+            with ac:
                 h = pool_hidden(ids, mask, training=True)
                 h = heads.drop(h)
                 loss = 0.0
@@ -166,8 +177,8 @@ def main():
     res["final"] = final
     res["steps"] = step
     torch.save({"model": m.state_dict(), "heads": heads.state_dict(), "sizes": sizes, "tasks": TASKS},
-               os.path.join(OUT, "decision_model.pt"))
-    json.dump(res, open(os.path.join(OUT, "metrics.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+               os.path.join(out_dir, "decision_model.pt"))
+    json.dump(res, open(os.path.join(out_dir, "metrics.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print("[DONE] steps=%d" % step, flush=True)
     for k in TASKS:
         print("   %-6s acc=%.4f f1=%.4f (n=%d)" % (k, final[k]["acc"], final[k]["macro_f1"], final[k]["n"]), flush=True)

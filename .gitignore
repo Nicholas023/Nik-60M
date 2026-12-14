@@ -36,3 +36,4 @@ __pycache__/
 tokenizer/parts/
 tokenizer/*sample*.txt
 tokenizer/*.txt
+admin: *.out, branches/smoke_*/

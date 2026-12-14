@@ -4,6 +4,7 @@
 用法：python branches/train_embedding.py --steps 1875 --batch 64
 """
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -39,14 +40,26 @@ def main():
     ap.add_argument("--seq", type=int, default=128)
     ap.add_argument("--eval-every", type=int, default=300)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--dev", default="cuda")
+    ap.add_argument("--max-train", type=int, default=0)
+    ap.add_argument("--max-val-items", type=int, default=0)
+    ap.add_argument("--max-val-queries", type=int, default=0)
+    ap.add_argument("--out", default="")
     args = ap.parse_args()
     os.chdir(WS)
-    os.makedirs(OUT, exist_ok=True)
+    out_dir = args.out or OUT
+    os.makedirs(out_dir, exist_ok=True)
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
-    dev = "cuda"
+    dev = args.dev
     data_dir = os.path.join(WS, "branches", "data")
     train = [json.loads(l) for l in open(os.path.join(data_dir, "embed_train.jsonl"), encoding="utf-8")]
     val = json.load(open(os.path.join(data_dir, "embed_val.json"), encoding="utf-8"))
+    if args.max_train:
+        train = train[:args.max_train]
+    if args.max_val_items:
+        val["items"] = val["items"][:args.max_val_items]
+    if args.max_val_queries:
+        val["queries"] = val["queries"][:args.max_val_queries]
     sp = load_sp()
     print("[DATA] train pairs=%d val items=%d val queries=%d" % (len(train), len(val["items"]), len(val["queries"])), flush=True)
 
@@ -64,11 +77,19 @@ def main():
     steps_per_epoch = max(1, len(train) // args.batch)
     total_steps = args.steps if args.steps > 0 else steps_per_epoch * args.epochs
 
+    def _enc_chunked(arr, mask, chunk=256):
+        outs = []
+        for i in range(0, len(arr), chunk):
+            ids = torch.from_numpy(arr[i:i + chunk]).long().to(dev)
+            msk = torch.from_numpy(mask[i:i + chunk]).to(dev)
+            outs.append(encode_hidden(m, ids, msk, cos, sin).cpu())
+        return torch.cat(outs, 0)
+
     def eval_val(tag):
         m.eval()
-        qe = encode_hidden(m, torch.from_numpy(vq_arr).long().to(dev), torch.from_numpy(vq_mask).to(dev), cos, sin)
-        ie = encode_hidden(m, torch.from_numpy(vi_arr).long().to(dev), torch.from_numpy(vi_mask).to(dev), cos, sin)
-        sim = (qe @ ie.T).float().cpu().numpy()
+        qe = _enc_chunked(vq_arr, vq_mask)
+        ie = _enc_chunked(vi_arr, vi_mask)
+        sim = (qe @ ie.T).float().numpy()
         met = retrieval_metrics(sim, item_worlds, query_worlds)
         print("[EVAL %s] %s" % (tag, met), flush=True)
         m.train()
@@ -97,7 +118,8 @@ def main():
             lr = args.lr * min(1.0, (step + 1) / 50) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / max(1, total_steps))))
             for g in opt.param_groups:
                 g["lr"] = lr
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            ac = torch.autocast("cuda", dtype=torch.bfloat16) if dev == "cuda" else contextlib.nullcontext()
+            with ac:
                 qe = encode_hidden_train(m, qi, qm, cos, sin)
                 de = encode_hidden_train(m, di, dm, cos, sin)
                 sim = qe @ de.T / args.temp
@@ -120,8 +142,8 @@ def main():
     final = eval_val("final")
     res["final"] = final
     res["steps"] = step
-    torch.save({"model": m.state_dict(), "config": m.cfg}, os.path.join(OUT, "emb_model.pt"))
-    json.dump(res, open(os.path.join(OUT, "eval.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    torch.save({"model": m.state_dict(), "config": m.cfg}, os.path.join(out_dir, "emb_model.pt"))
+    json.dump(res, open(os.path.join(out_dir, "eval.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print("[DONE] steps=%d base=%s final=%s" % (step, base_met, final), flush=True)
 
 

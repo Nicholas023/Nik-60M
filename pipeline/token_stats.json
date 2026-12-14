@@ -1,0 +1,137 @@
+{
+  "en_struct": {
+    "tokens": 13318898,
+    "chars": 45225754,
+    "docs": 13321,
+    "tok_per_char": 0.2945,
+    "blocks": 13007,
+    "val_tokens": 1667,
+    "val_blocks": 2
+  },
+  "cn_web": {
+    "tokens": 182179883,
+    "chars": 272101199,
+    "docs": 198534,
+    "tok_per_char": 0.6695,
+    "blocks": 177911,
+    "val_tokens": 432898,
+    "val_blocks": 423
+  },
+  "cn_industry": {
+    "tokens": 74145633,
+    "chars": 126796038,
+    "docs": 101068,
+    "tok_per_char": 0.5848,
+    "blocks": 72408,
+    "val_tokens": 194059,
+    "val_blocks": 190
+  },
+  "wiki": {
+    "tokens": 101488061,
+    "chars": 143294781,
+    "docs": 86391,
+    "tok_per_char": 0.7082,
+    "blocks": 99110,
+    "val_tokens": 229064,
+    "val_blocks": 224
+  },
+  "lit": {
+    "tokens": 220128900,
+    "chars": 320602120,
+    "docs": 147455,
+    "tok_per_char": 0.6866,
+    "blocks": 214970,
+    "val_tokens": 547174,
+    "val_blocks": 535
+  },
+  "open_rp": {
+    "tokens": 105706121,
+    "chars": 155634262,
+    "docs": 883541,
+    "tok_per_char": 0.6792,
+    "blocks": 103229,
+    "val_tokens": 248349,
+    "val_blocks": 243
+  },
+  "final_train": {
+    "tokens": 270135451,
+    "chars": 411891131,
+    "docs": 474738,
+    "tok_per_char": 0.6558,
+    "blocks": 263805,
+    "val_tokens": 667923,
+    "val_blocks": 653
+  },
+  "webnovel": {
+    "tokens": 39853570,
+    "chars": 58430595,
+    "docs": 20308,
+    "tok_per_char": 0.6821,
+    "blocks": 38920,
+    "val_tokens": 96776,
+    "val_blocks": 95
+  },
+  "cn_intimate": {
+    "tokens": 47220029,
+    "chars": 64919252,
+    "docs": 224,
+    "tok_per_char": 0.7274,
+    "blocks": 46114,
+    "val_tokens": 0,
+    "val_blocks": 0
+  },
+  "logic_struct": {
+    "tokens": 19449224,
+    "chars": 47768038,
+    "docs": 9961,
+    "tok_per_char": 0.4072,
+    "blocks": 18994,
+    "val_tokens": 34860,
+    "val_blocks": 35
+  },
+  "en_web": {
+    "tokens": 90476436,
+    "chars": 283280401,
+    "docs": 88739,
+    "tok_per_char": 0.3194,
+    "blocks": 88356,
+    "val_tokens": 206859,
+    "val_blocks": 203
+  },
+  "en_fiction": {
+    "tokens": 15259577,
+    "chars": 42198215,
+    "docs": 220,
+    "tok_per_char": 0.3616,
+    "blocks": 14902,
+    "val_tokens": 7636,
+    "val_blocks": 8
+  },
+  "code_py": {
+    "tokens": 34622931,
+    "chars": 85465071,
+    "docs": 23723,
+    "tok_per_char": 0.4051,
+    "blocks": 33812,
+    "val_tokens": 104175,
+    "val_blocks": 102
+  },
+  "js_ts": {
+    "tokens": 17327216,
+    "chars": 47904760,
+    "docs": 6256,
+    "tok_per_char": 0.3617,
+    "blocks": 16922,
+    "val_tokens": 60029,
+    "val_blocks": 59
+  },
+  "config_shell": {
+    "tokens": 15830980,
+    "chars": 35953224,
+    "docs": 11123,
+    "tok_per_char": 0.4403,
+    "blocks": 15460,
+    "val_tokens": 18455,
+    "val_blocks": 19
+  }
+}

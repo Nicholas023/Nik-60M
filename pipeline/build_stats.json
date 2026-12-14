@@ -1,81 +1,81 @@
 {
   "logic_struct": {
-    "target_chars": 6000000.0,
-    "chars": 5746535,
-    "docs": 2927,
-    "val_docs": 4,
-    "val_chars": 10613,
+    "target_chars": 120000000.0,
+    "chars": 47768038,
+    "docs": 9961,
+    "val_docs": 20,
+    "val_chars": 95928,
     "sources": {
       "s0": {
-        "chars": 1113299,
+        "chars": 1113658,
         "docs": 4520,
-        "dedup_dropped": 2388
+        "dedup_dropped": 2387
       },
       "s1": {
-        "chars": 4633236,
-        "docs": 846,
-        "dedup_dropped": 47
+        "chars": 46654380,
+        "docs": 20177,
+        "dedup_dropped": 12329
       }
     },
-    "dedup_dropped": 2435,
+    "dedup_dropped": 14716,
     "filter_dropped": 0,
-    "elapsed_s": 11.7
+    "elapsed_s": 15.5
   },
   "en_struct": {
-    "target_chars": 2800000.0,
-    "chars": 2803786,
-    "docs": 871,
-    "val_docs": 0,
-    "val_chars": 0,
+    "target_chars": 56000000.0,
+    "chars": 45225754,
+    "docs": 13321,
+    "val_docs": 2,
+    "val_chars": 4796,
     "sources": {
       "s0": {
-        "chars": 2803786,
-        "docs": 871,
-        "dedup_dropped": 0
+        "chars": 45225754,
+        "docs": 13326,
+        "dedup_dropped": 3
       }
     },
-    "dedup_dropped": 0,
+    "dedup_dropped": 3,
     "filter_dropped": 0,
-    "elapsed_s": 0.4
+    "elapsed_s": 4.8
   },
   "config_shell": {
-    "target_chars": 3450000.0,
-    "chars": 3163294,
-    "docs": 1411,
-    "val_docs": 1,
-    "val_chars": 631,
+    "target_chars": 69000000.0,
+    "chars": 35953224,
+    "docs": 11123,
+    "val_docs": 22,
+    "val_chars": 45178,
     "sources": {
       "s0": {
-        "chars": 3163294,
-        "docs": 1602,
-        "dedup_dropped": 190
+        "chars": 35953224,
+        "docs": 29110,
+        "dedup_dropped": 17965
       }
     },
-    "dedup_dropped": 190,
+    "dedup_dropped": 17965,
     "filter_dropped": 0,
-    "elapsed_s": 13.7
+    "elapsed_s": 12.5
   },
   "js_ts": {
-    "target_chars": 3200000.0,
-    "chars": 3204768,
-    "docs": 505,
-    "val_docs": 0,
-    "val_chars": 0,
+    "target_chars": 64000000.0,
+    "chars": 47904760,
+    "docs": 6256,
+    "val_docs": 26,
+    "val_chars": 172123,
     "sources": {
       "s0": {
-        "chars": 3199958,
-        "docs": 510,
-        "dedup_dropped": 6
+        "chars": 30344689,
+        "docs": 4512,
+        "dedup_dropped": 91
       },
       "s1": {
-        "chars": 4810,
-        "docs": 1,
-        "dedup_dropped": 0
+        "chars": 17560071,
+        "docs": 4077,
+        "dedup_dropped": 2216
       }
     },
-    "dedup_dropped": 6,
+    "dedup_dropped": 2307,
     "filter_dropped": 0,
-    "elapsed_s": 10.5
+    "elapsed_s": 10.2
   },
   "cn_web": {
     "target_chars": 273000000.0,
@@ -93,5 +93,180 @@
     "dedup_dropped": 410,
     "filter_dropped": 0,
     "elapsed_s": 112.8
+  },
+  "cn_industry": {
+    "target_chars": 128000000.0,
+    "chars": 126796038,
+    "docs": 101068,
+    "val_docs": 246,
+    "val_chars": 329234,
+    "sources": {
+      "s0": {
+        "chars": 126796038,
+        "docs": 102511,
+        "dedup_dropped": 1197
+      }
+    },
+    "dedup_dropped": 1197,
+    "filter_dropped": 0,
+    "elapsed_s": 63.2
+  },
+  "wiki": {
+    "target_chars": 144000000.0,
+    "chars": 143294781,
+    "docs": 86391,
+    "val_docs": 202,
+    "val_chars": 322003,
+    "sources": {
+      "s0": {
+        "chars": 143294781,
+        "docs": 87574,
+        "dedup_dropped": 981
+      }
+    },
+    "dedup_dropped": 981,
+    "filter_dropped": 0,
+    "elapsed_s": 47.4
+  },
+  "lit": {
+    "target_chars": 325000000.0,
+    "chars": 320602120,
+    "docs": 147455,
+    "val_docs": 372,
+    "val_chars": 794944,
+    "sources": {
+      "s0": {
+        "chars": 320602120,
+        "docs": 149455,
+        "dedup_dropped": 1628
+      }
+    },
+    "dedup_dropped": 1628,
+    "filter_dropped": 0,
+    "elapsed_s": 100.9
+  },
+  "open_rp": {
+    "target_chars": 156000000.0,
+    "chars": 155634262,
+    "docs": 883541,
+    "val_docs": 2222,
+    "val_chars": 365248,
+    "sources": {
+      "s0": {
+        "chars": 155634262,
+        "docs": 885767,
+        "dedup_dropped": 4
+      }
+    },
+    "dedup_dropped": 4,
+    "filter_dropped": 0,
+    "elapsed_s": 52.4
+  },
+  "final_train": {
+    "target_chars": 413000000.0,
+    "chars": 411891131,
+    "docs": 474738,
+    "val_docs": 1162,
+    "val_chars": 1017063,
+    "sources": {
+      "s0": {
+        "chars": 411891131,
+        "docs": 476012,
+        "dedup_dropped": 112
+      }
+    },
+    "dedup_dropped": 112,
+    "filter_dropped": 0,
+    "elapsed_s": 99.2
+  },
+  "webnovel": {
+    "target_chars": 59000000.0,
+    "chars": 58430595,
+    "docs": 20308,
+    "val_docs": 44,
+    "val_chars": 145371,
+    "sources": {
+      "s0": {
+        "chars": 58430595,
+        "docs": 20446,
+        "dedup_dropped": 94
+      }
+    },
+    "dedup_dropped": 94,
+    "filter_dropped": 0,
+    "elapsed_s": 18.3
+  },
+  "cn_intimate": {
+    "target_chars": 65000000.0,
+    "chars": 64919252,
+    "docs": 224,
+    "val_docs": 0,
+    "val_chars": 0,
+    "sources": {
+      "s0": {
+        "chars": 64919252,
+        "docs": 225,
+        "dedup_dropped": 1
+      }
+    },
+    "dedup_dropped": 1,
+    "filter_dropped": 0,
+    "elapsed_s": 16.0
+  },
+  "en_web": {
+    "target_chars": 284000000.0,
+    "chars": 283280401,
+    "docs": 88739,
+    "val_docs": 234,
+    "val_chars": 649455,
+    "sources": {
+      "s0": {
+        "chars": 283280401,
+        "docs": 89045,
+        "dedup_dropped": 72
+      }
+    },
+    "dedup_dropped": 72,
+    "filter_dropped": 0,
+    "elapsed_s": 79.1
+  },
+  "en_fiction": {
+    "target_chars": 42000000.0,
+    "chars": 42198215,
+    "docs": 220,
+    "val_docs": 1,
+    "val_chars": 21688,
+    "sources": {
+      "s0": {
+        "chars": 42198215,
+        "docs": 221,
+        "dedup_dropped": 0
+      }
+    },
+    "dedup_dropped": 0,
+    "filter_dropped": 0,
+    "elapsed_s": 7.4
+  },
+  "code_py": {
+    "target_chars": 88000000.0,
+    "chars": 85465071,
+    "docs": 23723,
+    "val_docs": 59,
+    "val_chars": 240719,
+    "sources": {
+      "s0": {
+        "chars": 61273417,
+        "docs": 20985,
+        "dedup_dropped": 47
+      },
+      "s1": {
+        "chars": 24191654,
+        "docs": 3232,
+        "dedup_dropped": 388
+      }
+    },
+    "dedup_dropped": 435,
+    "filter_dropped": 0,
+    "elapsed_s": 28.3
   }
 }
