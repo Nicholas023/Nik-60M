@@ -60,7 +60,14 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 | `_audit_tmp/` | 子代理调查产物：`audit-longdocs/`、`gap-inventory/`、`posttrain-assets/REPORT.md`、`web-recipe/lit_review.md` |
 | `_tmp/` | 工作区内临时目录（默认 `%TEMP%` 被沙箱拒写，pip 等需把 TMP/TEMP 指到这里） |
 | `_probe_audit2.py` / `_probe_audit3.py` / `_lit_sources_fast.py` | 审计脚本（可弃） |
-| `STATUS:` | 0 字节、文件名带冒号的遗留文件，来源不明；不要依赖，确认后可删 |
+| `config.py` | 全局配置：模型架构、SEQ/MB/ACCUM、阶段步数、三阶段配比（**训练与打包共用**） |
+| `src/` | `model.py`（GPT 定义）、`train.py`（训练/续训/评测）、`eval_base.py`（基座评测，待写） |
+| `pipeline/` | `common.py`、`01_build_corpus.py`、`02_build_tok_sample.py`、`03_train_tokenizer.py`、`04_tokenize_pack.py`、`DECISIONS.md`、`build_stats.json`、`token_stats.json` |
+| `STATUS.md` | 进度日志（自动执行） |
+| `data/` | 大文件（gitignore）：`clean/`、`val/`、`tokens/`、`tokens_val/`、`mix/`；配比清单 `data/mix/manifest.json` |
+| `tokenizer/` | `nik24k.model/.vocab`、`nik24k_meta.json`、`train_sample.txt`（大）、`parts/` |
+| `ckpt/`、`logs/` | 训练检查点与日志（gitignore） |
+| 已删除的 `STATUS:` | 原为 0 字节、文件名含 PUA 不可见字符（`\uf02a\uf02aSTATUS\uf03a`）的失败写入遗留，已删除；进度改记 `STATUS.md` |
 
 **git 工作流（2026-12-14 起）**：
 - 仓库已在工作区根初始化（`git -C .`，分支 `main`）。`.gitignore` 排除 `env/`、`data/`、`ckpt/`、`logs/`、`_audit_tmp/`、`tok/`、`_*` 草稿、`*.bin`、`*.pt` 等大文件；**入库的只有代码、文档、小结果 JSON**（`pipeline/*.json`、`tokenizer/*.meta.json`、`eval/*.json`）。
@@ -103,10 +110,10 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 
 ### 4.3 其他数据位置（补缺口用，本机只读项目）
 
-- **英文结构化/提示**（补 3%）：`D:\DSH-Files-v2\15-模型训练\Ling\06-短思考蒸馏V4Pro\02-数据\题库`（toolace.json 37.15 MB/11,300 条、glaive_part.json 31.46 MB、BFCL_v3）、`...\02-数据\_raw`（bfcl_v4 10.6 MB）、`...\02-数据\包`（18.4 MB/500 条）。RP-300M 的 `prompts/` **96% 是中文**，不能当英文提示。
-- **JS/TS**（补 2%）：`D:\DSH-Files-v2\02-DSH开发\deepseek-harness-master`（5,786 文件/57.5 MB）、`D:\DSH-Files-v2\14-养鱼\SnowLuma源码`（1,201/11.2 MB）；`D:\deepseek_harness\resources\app.asar`（233 MB 包，内含 TS 5,391 文件/48.7 MB）。**不要用 node_modules 的 `.ts`（85% 字节是 `.d.ts`）**。
-- **JSON/YAML/配置/Shell**（补 3%）：node_modules（规范化后 JSON≈45 MB、YAML≈9 MB）、`.ps1` 4,087 个/7.7 MB、`.sh` 约 0.3~0.5 MB（纯 Shell 不足 3 MB，需搭配 `.ps1` 与正则片段）；详见 `_audit_tmp/gap-inventory/`。
-- 离线说明：本机 HTTPS 被拦，不能直接下载 HF 数据；需走 HTTP 镜像或本机已有素材。
+- **英文结构化/提示**（en_struct）：`D:\DSH-Files-v2\15-模型训练\Ling\06-短思考蒸馏V4Pro\02-数据\题库\_raw\toolace.json`（37.15 MB / 11,300 条）、`...\02-数据\包\*.json`（500 个 / 18.4 MB）、`题库\_raw\BFCL_v3_*.json`、`题库\_raw\bfcl_stage.jsonl`。RP-300M 的 `prompts/` 96% 是中文，不可用。
+- **JS/TS、Markdown、JSON/YAML/配置、Python 补充**：扫描本机 `D:\DSH-Files-v2` 下项目（`02-DSH开发`、`03-应用项目`、`11-系统`、`14-养鱼`、`15-模型训练\Ling`、`15-模型训练\RP-300M`）的 `.ts/.tsx/.js/.mjs/.cjs/.md/.json/.yaml/.yml/.toml/.ini/.sh/.ps1/.py`；**排除** `node_modules`（pnpm 嵌套导致 430 万文件，`os.walk` 会卡死）、`.venv`、`.dsh-ops`、`dist`、`build` 等，并跳过 junction/symlink；单个文件 ≤ 300~350 KB。
+- 可用量实测（排除 node_modules/venv）：code 724 MB、config 200 MB、md 521 MB、html/sql 218 MB → 缺口类别供给充足。
+- 离线说明：本机 HTTPS 被拦，不能直接下载 HF 数据；只用本机已有素材。
 
 ## 五、已定决策（不要推翻）
 
@@ -115,7 +122,7 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 3. **训练在本机**（RTX 3050 Ti 4 GB），不是云上 3080 Ti；方案与预算按 4 GB 显存与实测 12.3k token/s 约束。
 4. **只训练 24K 一个分词器**：用户先要求「不要直接训练分词器」，后在 2026-12-14 授权「剩下的你全自动执行」，故按设计训练 `tokenizer/nik24k`；不再训练旧版/对照词表（20K/48K 仅作压缩率对照）。
 5. **数据只读引用 RP-300M**：不复制原始数据，不复用 48K token 分片；最终词表确定后重新编码。
-6. **不要静默改 `DATA_PLAN.md` 的比例**：数据实际构成不符要回到讨论；`DESIGN_PROPOSAL.md` §7 单列差异待拍板。
+6. **配比已定稿**：`DATA_PLAN.md` 末尾附「最终执行配比」，与初稿的差异与理由见 `pipeline/DECISIONS.md`；后续如再调整，必须同步更新 DECISIONS 并提交 git（不静默改）。
 7. **两分支无现成标注**：全库无 embedding 正负对/检索评测集，无轮级情绪/关系/策略标签；`intimacy_*` 是情色/亲密描写强度打分，**不是关系状态标签**。后续需按 `_audit_tmp/posttrain-assets/REPORT.md` 的建议构造。
 
 ## 六、踩过的坑（重要）
@@ -137,17 +144,18 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 - **`sft5k` 现成 heldout 有泄漏**（与 train 有 1 条 prompt 重复，两份 heldout 20 条完全相同）：切分必须按世界重做。
 - **笔记本 75 W 降频**：长时间满载实际吞吐可能低于基准；先 `nvidia-smi dmon` 观察稳定态再报工期。
 
-## 七、当前设计基线（DESIGN_PROPOSAL v1.1，待最终拍板）
+## 七、已定稿的执行基线（DESIGN_PROPOSAL v1.1 + DECISIONS，2026-12-14 定稿）
 
-> 以下为提案，不是已冻结的决策；与 `DATA_PLAN.md` 的差异见 `DESIGN_PROPOSAL.md` §7。
+> 以下已按用户授权定稿并执行；与 `DATA_PLAN.md` 初稿的差异见 `DESIGN_PROPOSAL.md` §7 与 `pipeline/DECISIONS.md`。
 
 - **架构**：d=512 / 15 层 / 8Q·4KV GQA / FFN 1536 / SwiGLU / RMSNorm / RoPE / 权重绑定 / 24K → 约 **59.5M**（embedding 12.29M，20.7%）。消融：384d·32L、512d·12L、576d·13L。上下文主训练 1024，长上下文阶段 2048→4096。
-- **预训练配比**：中文通用/科普/行业 30%（cn_web 15 + cn_industry 7 + wiki 8）、文学/叙事 16%、对话与 RP 28%（open_rp 9 + final_train 19）、网文 7%、逻辑/结构化 3%、英文 10%、代码与配置 6%。
+- **预训练配比（最终，三阶段见 `config.py`）**：S1 — 中文通用/科普/行业 30%（cn_web 15 + cn_industry 7 + wiki 8）、文学/叙事 16%、对话与 RP 28%（open_rp 7 + final_train 21）、网文 7%、逻辑/结构化 3%、英文 10%、代码与配置 6%；S2 高质量+逻辑/代码；S3 退火偏对话/RP。总体落实约 中文 85% / 英文 9.3% / 代码配置 5.8%。
 - **三阶段**：S1 广谱 75% → S2 高质量+逻辑/代码 15% → S3 退火/对话 10%。
 - **预算**：主跑 **1.0~1.2B token**（Chinchilla 20× = 1.2B；实测约 1.1~1.3 天），0.3B 快速验证（约 7~8 h），15~20M 代理消融；上探上限 2B（约 2 天）；**10B 已排除**（约 9~10 天连续满载）。
 - **显存/训练配置**：bf16 autocast、梯度检查点、SDPA、AdamW、LR 峰值 5e-4~8e-4、micro-batch 8~16 + grad accum、预 tokenize 成 uint16 memmap。
-- **分词器样本配比**：中文 80%（通用/科普/行业 26%、百科 12%、文学 14%、对话/RP 18%、网文 5%、逻辑/结构化 3% 等，见 DESIGN_PROPOSAL §3.3）、英文 12%、代码 8%。
-- **待拍板**：`DATA_PLAN.md` 与提案的 8 处差异（§7）；`cn_intimate` 的 NSFW 过滤策略；是否用 15~20M 代理消融。
+- **分词器样本配比**：中文 80%（通用/科普/行业 28%、百科 12%、文学 14%、对话/RP 18%、网文 5%、逻辑/结构化 3%）、英文 12%（6/3/3）、代码 8%（Python 3、JS/TS 2、配置 3）。
+- **NSFW 策略**：强指涉词段落级删除（>35% 段落被删则弃文）；保留亲密/关系描写。
+- **已省略**：15~20M 代理消融、单独 0.3B pilot（并入主跑里程碑）；原因与补偿见 DECISIONS。
 
 ## 八、当前执行进度与下一步（自动执行，维护于 STATUS.md）
 
