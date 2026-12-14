@@ -1,0 +1,46 @@
+{
+  "logic_struct": {
+    "target_chars": 6000000.0,
+    "chars": 6003026,
+    "docs": 2995,
+    "val_docs": 7,
+    "val_chars": 18890,
+    "sources": {
+      "s0": {
+        "chars": 1113191,
+        "docs": 10676,
+        "dedup_dropped": 8545
+      },
+      "s1": {
+        "chars": 4810505,
+        "docs": 833,
+        "dedup_dropped": 17
+      },
+      "s2": {
+        "chars": 79330,
+        "docs": 55,
+        "dedup_dropped": 0
+      }
+    },
+    "dedup_dropped": 8562,
+    "filter_dropped": 0,
+    "elapsed_s": 9.4
+  },
+  "en_struct": {
+    "target_chars": 2800000.0,
+    "chars": 2803786,
+    "docs": 871,
+    "val_docs": 0,
+    "val_chars": 0,
+    "sources": {
+      "s0": {
+        "chars": 2803786,
+        "docs": 871,
+        "dedup_dropped": 0
+      }
+    },
+    "dedup_dropped": 0,
+    "filter_dropped": 0,
+    "elapsed_s": 0.4
+  }
+}

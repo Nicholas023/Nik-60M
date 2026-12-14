@@ -1,0 +1,33 @@
+# ---- 训练环境（体积大，可从 DSH python + FreeToken venv 重建）----
+env/
+_pylibs/
+_tmp/
+
+# ---- 训练数据与产物（体积大）----
+data/
+_audit_tmp/
+tok/
+ckpt/
+ckpt_*/
+logs/
+*.bin
+*.pt
+*.pth
+*.whl
+*.zip
+*.jsonl
+*.jsonl.gz
+*.log
+
+# ---- 临时/草稿 ----
+.ptc-repl-*
+STATUS:
+_*.py
+_*.txt
+__pycache__/
+*.pyc
+
+# 保留 pipeline/ 小结果 JSON 与 tokenizer 模型
+!pipeline/**/*.json
+!tokenizer/*.model
+!tokenizer/*.vocab
