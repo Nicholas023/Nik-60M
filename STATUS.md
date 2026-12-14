@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-15 05:00 巡检）**：step 4550/24415（18.6%），loss ~3.82~3.94，val_loss@4500=4.00（ppl 54.6），GPU 锁频 900 MHz（27W / 58°C），8.6k tok/s，显存 2.83 GB，ETA ~31.6h（预计 12-16 中午前后完成）；`ckpt/latest.pt` 于 04:45 更新。空档核查：`src/eval_base.py`、`branches/{00_prepare_data,common_branch,train_embedding,train_decision}.py` 与 `branches/data/` 均已就绪，待主训练结束后运行。
+- **当前状态（2026-12-15 05:30 巡检）**：step 4860/24415（19.9%），loss ~3.91，val_loss@4750=3.99（ppl 53.9），GPU 锁频 900 MHz（27W / 57°C），8.6k tok/s，显存 2.83 GB，ETA ~31h（预计 12-16 中午前后完成）；`ckpt/latest.pt` 于 05:23 更新。`src/eval_base.py`、`branches/*` 与 `branches/data/` 均已就绪，待主训练结束后运行。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（每 30 分钟，首次 23:30，target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
