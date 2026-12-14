@@ -1,6 +1,6 @@
 # Nik-60M 进度日志（自动执行）
 
-> 最近更新：2026-12-14 22:35（Asia/Shanghai）
+> 最近更新：2026-12-14 22:52（Asia/Shanghai）
 
 ## 里程碑
 - [x] 源盘点 / 设计提案（DESIGN_PROPOSAL v1.1）
@@ -9,10 +9,12 @@
 - [x] 决策定稿：`pipeline/DECISIONS.md`；`DATA_PLAN.md` 附最终执行配比
 - [x] 语料构建：15 类 + 验证集，**合计 2,141.5M 字符 / 1,067,218 文档**（`pipeline/build_stats.json`）
 - [x] 分词器样本：150.3M 字符 / 192,595 行（`tokenizer/nik24k_sample.txt`）
-- [ ] 24K 分词器训练（进行中，`logs/tok_train.log`）
-- [ ] 分支数据派生（进行中，`branches/data/`）
-- [ ] tokenize + 三阶段打包（`pipeline/04_tokenize_pack.py`）
-- [ ] smoke 训练 → 主跑 1.2B token（24,415 步，约 27h）
+- [x] 24K 分词器训练：vocab 24,000；4,866 单字 CJK；unk=0；roundtrip 全通过（`tokenizer/nik24k_meta.json`）
+- [x] 分支数据派生：`branches/data/`（embed 120K 对 / val 4,892 条记忆、1,200 query；decision 120K/12K）
+- [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
+- [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
+- [x] **主跑 1.2B 已启动（detached pid 写入 `logs/train_main.pid`，日志 `logs/train_main.out`）**；ETA ~28.5h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
+- [ ] 主跑完成
 - [ ] 基座评测（`src/eval_base.py`）
 - [ ] Embedding / 决策分支训练与评测
 

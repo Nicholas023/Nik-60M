@@ -62,6 +62,38 @@
 - 样本 150M 字符：中文 80%（cn_web 19 / cn_industry 9 / wiki 12 / lit 14 / open_rp 7 / final_train 11 / webnovel 3 / cn_intimate 2 / logic_struct 3）、英文 12%（en_web 6 / en_fiction 3 / en_struct 3）、代码 8%（Python 3 / JS-TS 2 / config 3）。
 - 只训练这一个 24K 分词器（用户已放行），不再训练旧版或对照词表；用 RP-300M 的 20K/48K 模型只做压缩率对照。
 
+## 4.1 分词器实测（24K，2026-12-14）
+- 训练完成：vocab=24,000；单字 CJK=4,866；拉丁/英文子词=2,166；`<|endoftext|>`=id 1、`<|pad|>`=2、`<|unk|>`=3；
+- 全类验证集：`<unk>`=0、encode→decode roundtrip 全 True；
+- 实测 tok/char：cn_web 0.676、cn_industry 0.585、wiki 0.708、lit 0.686、open_rp 0.668、final_train 0.657、webnovel 0.667、en_web 0.315、en_fiction 0.352、en_struct 0.294、logic_struct 0.363、code_py 0.385、js_ts 0.342、config_shell 0.408；
+- 与预估对比：中文 0.66~0.71（接近 0.69 预估）；英文/代码 0.29~0.41（多数低于预估）；因此实际 token 供给：中文充裕，英文/代码/结构化偏紧。
+- 供给核算（按实测 rate × clean 字符）：总 token 约 **1.24B**（目标 1.20B）；缺口：logic_struct ~-23M、config_shell ~-7M、en_struct ~-5M、js_ts ~-4M、cn_industry ~-6M；富余：final_train +11M、en_web +11M、lit +16M、cn_web +13M、wiki +11M、open_rp +6M 等。
+- **处理**：`04_tokenize_pack.py` 的 `alloc_blocks` 按阶段权重分配后，把缺口按富余量比例再分配给有富余的类别；实际各类块数写入 `data/mix/manifest.json`，并由本文件回填最终实际占比。
+
+## 1.1 实际落地配比（`data/mix/manifest.json`，总计 1.200B token）
+
+| 类别 | 实际 token（M） | 实际占比 | 计划占比（S1+S2+S3 加权） | 偏差原因 |
+|---|---:|---:|---:|---|
+| cn_web | 176.4 | 14.7% | 14.3% | 吸收缺口 |
+| cn_industry | 74.1 | 6.2% | 6.7% | 供给不足（74.1M token） |
+| wiki | 95.8 | 8.0% | 7.6% | 吸收缺口 |
+| lit | 211.7 | 17.6% | 17.0% | 吸收缺口 |
+| open_rp | 101.6 | 8.5% | 8.2% | 吸收缺口 |
+| final_train | 264.4 | 22.0% | 21.6% | 吸收缺口 |
+| webnovel | 38.5 | 3.2% | 3.1% | — |
+| cn_intimate | 43.9 | 3.7% | 3.4% | 吸收缺口 |
+| logic_struct | 19.4 | **1.6%** | 3.4% | 去重后仅 47.8M 字符（19.4M token） |
+| en_web | 83.7 | 7.0% | 6.5% | 吸收缺口 |
+| en_fiction | 13.2 | 1.1% | 0.95% | 吸收缺口 |
+| en_struct | 13.3 | **1.1%** | 1.7% | Ling 素材用尽（45.2M 字符 → 13.3M token） |
+| code_py | 30.8 | 2.6% | 2.3% | 吸收缺口 |
+| js_ts | 17.3 | **1.4%** | 1.65% | 本地 TS/JS 去重后 47.9M 字符（16.9M token） |
+| config_shell | 15.8 | **1.3%** | 1.8% | 本地配置/脚本去重后 36.0M 字符（15.5M token） |
+
+实际大类：**中文 85.5% / 英文 9.2% / 代码配置 5.3%**；计划为中文 ~85%、英文 ~9.3%、代码配置 ~5.8%。
+偏差集中在逻辑/结构化（-1.8pp）、英文结构化（-0.6pp）、配置（-0.5pp）、JS/TS（-0.25pp），由中文叙事/对话/通用类按富余量吸收。
+依据：分词器实测 tok/char（见 §4.1）与源供给核算；`alloc_blocks` 自动按富余量再分配。
+验证集：`data/mix/val.bin` 1,024 块（1.05M token），各类按 S1 权重抽样；`cn_intimate` 无验证样本（val 为空）。
 ## 5. 模型与训练（与 DESIGN_PROPOSAL v1.1 一致）
 - 架构：d=512 / 15 层 / 8Q4KV GQA(hd64) / FFN 1536 SwiGLU / RMSNorm / RoPE(θ=10000) / tied embeddings / V=24000 → 59.49M。
 - 批：seq=1024, mb=12, accum=4 → 49,152 token/step；

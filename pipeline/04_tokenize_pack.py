@@ -12,6 +12,7 @@ import json
 import math
 import os
 import sys
+import time
 
 import numpy as np
 
@@ -48,12 +49,13 @@ def _encode(batch):
     return np.asarray(out, dtype=np.uint16).tobytes()
 
 
-def tokenize_file(pool, src, dst, batch_chars=2_000_000, batch_docs=3000):
+def tokenize_file(pool, src, dst, batch_chars=1_000_000, batch_docs=1500, label=""):
     total_tok = 0
     total_chars = 0
     total_docs = 0
     pending = []
     out_f = open(dst, "wb")
+    t0 = time.time()
 
     def drain(n):
         nonlocal total_tok
@@ -64,6 +66,7 @@ def tokenize_file(pool, src, dst, batch_chars=2_000_000, batch_docs=3000):
 
     batch = []
     bchars = 0
+    nb = 0
     with open(src, encoding="utf-8") as f:
         for ln in f:
             try:
@@ -77,11 +80,24 @@ def tokenize_file(pool, src, dst, batch_chars=2_000_000, batch_docs=3000):
             total_chars += len(t)
             total_docs += 1
             if bchars >= batch_chars or len(batch) >= batch_docs:
-                pending.append(pool.apply_async(_encode, (batch,)))
+                nb += 1
+                if pool is None:
+                    res = _encode(batch)
+                    out_f.write(res)
+                    total_tok += len(res) // 2
+                else:
+                    pending.append(pool.apply_async(_encode, (batch,)))
+                    drain(6)
                 batch, bchars = [], 0
-                drain(6)
+                if nb % 20 == 0:
+                    print("   [%s] %.1fM chars %.1fM tok %.0fs" % (label, total_chars / 1e6, total_tok / 1e6, time.time() - t0), flush=True)
     if batch:
-        pending.append(pool.apply_async(_encode, (batch,)))
+        if pool is None:
+            res = _encode(batch)
+            out_f.write(res)
+            total_tok += len(res) // 2
+        else:
+            pending.append(pool.apply_async(_encode, (batch,)))
     drain(0)
     out_f.close()
     return total_tok, total_chars, total_docs
@@ -192,9 +208,12 @@ def write_mix(cat_mms, cat_blocks, need, stage_blocks, out_paths, shares, seed=7
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--workers", type=int, default=7)
+    ap.add_argument("--workers", type=int, default=0, help="0=单进程；>1 需沙箱允许 multiprocessing 管道")
+    ap.add_argument("--cats", default="")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--skip-tokenize", action="store_true")
+    ap.add_argument("--only-tokenize", action="store_true")
+    ap.add_argument("--only-pack", action="store_true")
     args = ap.parse_args()
     os.chdir(WS)
     os.makedirs(TOK_DIR, exist_ok=True)
@@ -213,11 +232,16 @@ def main():
         except Exception:
             stats = {}
 
-    if not args.skip_tokenize:
-        from multiprocessing import Pool
-        with Pool(processes=args.workers, initializer=_init_worker,
-                  initargs=(WS, "tokenizer/nik24k.model", _EOS_CONST)) as pool:
-            for cat in C.CATS:
+    cats = [c.strip() for c in args.cats.split(",") if c.strip()] or C.CATS
+    if not args.skip_tokenize and not args.only_pack:
+        _init_worker(WS, "tokenizer/nik24k.model", _EOS_CONST)
+        pool = None
+        if args.workers and args.workers > 1:
+            from multiprocessing import Pool
+            pool = Pool(processes=args.workers, initializer=_init_worker,
+                        initargs=(WS, "tokenizer/nik24k.model", _EOS_CONST))
+        try:
+            for cat in cats:
                 src = os.path.join(CLEAN_DIR, cat + ".jsonl")
                 dst = os.path.join(TOK_DIR, cat + ".bin")
                 if not os.path.exists(src):
@@ -226,7 +250,7 @@ def main():
                 if os.path.exists(dst + ".done") and not args.force:
                     print("[skip] tok " + cat, flush=True)
                     continue
-                nt, nc, nd = tokenize_file(pool, src, dst)
+                nt, nc, nd = tokenize_file(pool, src, dst, label=cat)
                 nb = pad_to_block(dst, C.SEQ)
                 stats[cat] = {"tokens": nt, "chars": nc, "docs": nd,
                               "tok_per_char": round(nt / max(1, nc), 4), "blocks": nb}
@@ -238,20 +262,28 @@ def main():
                 vsrc = os.path.join(CLEAN_VAL, cat + ".jsonl")
                 vdst = os.path.join(VAL_TOK_DIR, cat + ".bin")
                 if os.path.exists(vsrc):
-                    vt, vc, vd = tokenize_file(pool, vsrc, vdst)
+                    vt, vc, vd = tokenize_file(pool, vsrc, vdst, label=cat + ".val")
                     vnb = pad_to_block(vdst, C.SEQ)
                     stats[cat]["val_tokens"] = vt
                     stats[cat]["val_blocks"] = vnb
                     json.dump(stats, open(STATS_P, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
                     print("[VAL] %-13s chars=%.2fM tokens=%.2fM blocks=%d" % (cat, vc / 1e6, vt / 1e6, vnb), flush=True)
+        finally:
+            if pool is not None:
+                pool.close(); pool.join()
+        print("[TOKENIZE] done cats=%s" % cats, flush=True)
+        if args.only_tokenize:
+            return
 
+    if args.only_tokenize:
+        return
     # ---------- 构建三阶段混合 ----------
     print("[PACK] building stage mixes ...", flush=True)
     stage_blocks = [s * C.BLOCKS_PER_STEP for s in C.STAGE_STEPS]
     cat_mms, cat_blocks = {}, {}
     for cat in C.CATS:
         p = os.path.join(TOK_DIR, cat + ".bin")
-        if os.path.exists(p):
+        if os.path.exists(p) and os.path.getsize(p) >= 2 * C.SEQ:
             mm = np.memmap(p, dtype=np.uint16, mode="r")
             b = len(mm) // C.SEQ
             cat_mms[cat] = mm
@@ -269,7 +301,7 @@ def main():
     val_mms = {}
     for cat in C.CATS:
         p = os.path.join(VAL_TOK_DIR, cat + ".bin")
-        if os.path.exists(p):
+        if os.path.exists(p) and os.path.getsize(p) >= 2 * C.SEQ:
             mm = np.memmap(p, dtype=np.uint16, mode="r")
             b = len(mm) // C.SEQ
             if b > 0:

@@ -56,9 +56,14 @@ def main():
     blocks_per_step = mb * accum
     tokens_per_step = seq * blocks_per_step
     total_steps = args.total_steps
-    cut1 = round(total_steps * 0.75)
-    cut2 = round(total_steps * 0.90)
-    stage_starts = [0, cut1, cut2]
+    if total_steps == C.TOTAL_STEPS and mb == C.MB and accum == C.ACCUM and seq == C.SEQ:
+        stage_steps = list(C.STAGE_STEPS)
+    else:
+        c1 = round(total_steps * 0.75)
+        c2 = round(total_steps * 0.90)
+        stage_steps = [c1, c2 - c1, total_steps - c2]
+    stage_starts = [0, stage_steps[0], stage_steps[0] + stage_steps[1]]
+    cut1, cut2 = stage_starts[1], stage_starts[2]
     stage_ranges = [(0, cut1), (cut1, cut2), (cut2, total_steps)]
 
     files = [os.path.join(WS, f) for f in C.STAGE_FILES]
