@@ -1,4 +1,4 @@
-﻿# Nik-60M 执行决策记录（自动执行定稿，2026-12-14）
+# Nik-60M 执行决策记录（自动执行定稿，2026-12-14）
 
 > 用户在 2026-12-14 指示：「不搞这个了，剩下的你全自动执行吧，我不打扰你了」+「用 git 管理工作区」。
 > 据此，以下决策由执行代理定稿并记录；与 `DATA_PLAN.md` 初稿的差异均为显式变更，不是静默修改。
@@ -121,7 +121,15 @@
 - 其他不可用：`-pl`（笔记本不支持改功耗墙）、`-ac`（已废弃，no-op）、`-lmc`（同权限被拒）。
 
 ### 8.1 解除锁频（2026-12-15 10:05，用户要求）
-- 提权执行 
-vidia-smi -rgc → SM 回到 ~1710-1860 MHz（max 2100），功耗 ~60W，温度 ~66°C，吞吐 ~12.4k tok/s。
+- 提权执行 `nvidia-smi -rgc` → SM 回到 ~1710-1860 MHz（max 2100），功耗 ~60W，温度 ~66°C，吞吐 ~12.4k tok/s。
 - 撤销「巡检自动锁频」约定：后续巡检不再自动执行 -lgc；仅当用户再次要求夜间降噪时才锁定。
+
+## 9. 对话 SFT 分支（2026-12-15，用户提出「基于 base 的对话模型也可以有」）
+- 定位：在 1.2B 基座上做 ChatML 对话 SFT，产出可多轮对话的 `branches/chat/chat_model.pt`；与 Embedding / 决策分支并列，主训练 `[DONE]` 后 GPU 串行执行。
+- 数据（`branches/00_prepare_chat_sft.py`，只读 RP-300M）：tavern 2,412 段多轮消息、sft_pilot 2,500 条、sft5k 5,000 条。按 world_name（tavern/sft5k）或 doc（sft_pilot）MD5 哈希 %10==0 留出验证；tavern 按 assistant 轮展开后，训练 25,402 条 / 验证 2,873 条（训练来源 tavern 18,647 / sft_pilot 2,239 / sft5k 4,516）。
+- 模板：`<|im_start|>{role}\n{content}<|im_end|>`（分词器内置 special id 4-10）。只对最后一条 assistant 回复（含 `<|im_end|>`）计 CE，历史与 user 侧 label=-100。
+- 长度：maxlen 1024；超长先丢最旧的历史消息，再对最后一条上下文保留头 30% / 尾 70%，回复最多 640 token；样本按长度排序组 batch 减少 padding。
+- 超参：全参数微调，AdamW（β=(0.9,0.95)，wd=0.01），lr=1e-4，warmup 50 + cosine→0.1×，batch=16，1 epoch（约 1,588 步），grad clip 1.0，bf16 + 梯度检查点。
+- 评测：`branches/eval_chat.py` → `branches/chat/eval_chat.json`（held-out assistant-token loss/PPL + 每来源 8 条生成样例，报 stop_rate / rep4）；`src/chat.py` 是 ChatML 交互 CLI。
+- 局限：三源均派生自 RP-300M 且与预训练语料同源（sft5k / sft_pilot 可从 final_train、open_rp 回查），SFT 的 val 不是 OOD 泛化；60M 早期基座仍可能重复/跑题；未做 RLHF/DPO/安全对齐。
 

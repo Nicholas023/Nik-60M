@@ -50,6 +50,21 @@ $env:PYTHONIOENCODING = 'utf-8'
 & $py 'src\eval_base.py' --ckpt 'ckpt\latest.pt' --tag main
 & $py 'branches\train_embedding.py' --epochs 1 --batch 64 --lr 8e-5
 & $py 'branches\train_decision.py' --epochs 1 --batch 64 --lr 6e-5 --maxlen 256
+& $py 'branches\train_chat.py' --epochs 1 --batch 16 --lr 1e-4
+& $py 'branches\eval_chat.py' --tag chat
 ```
 
-结果待训练结束后写入 `eval/` 并汇总。
+三个分支（主训练 `[DONE]` 后 GPU 串行，详见 [branches/README.md](branches/README.md)）：
+
+- **Embedding 检索**：基座 mean-pooling + InfoNCE（120K 对，按世界留出 val）。
+- **决策多任务分类**：9 个线性头（tone/hint/关系/冲突/题材/时代/开场/视角/调性）。
+- **对话 SFT（ChatML）**：tavern / sft_pilot / sft5k 三源，训练 25,402 条 / 验证 2,873 条；只对 assistant 回复计 loss；产出 `branches/chat/chat_model.pt`。
+
+对话 SFT 模型的推理入口是 `src/chat.py`（`<|im_start|>role\n…<|im_end|>` 模板，生成在 `<|im_end|>` 停止）：
+
+```powershell
+& $py 'src\chat.py' --ckpt 'branches\chat\chat_model.pt' --prompt "你好，今天过得怎么样？"
+& $py 'src\chat.py' --ckpt 'branches\chat\chat_model.pt' --interactive   # 多轮；/reset 清空，/q 退出
+```
+
+结果待训练结束后写入 `eval/`、`branches/chat/eval_chat.json` 并汇总。

@@ -16,12 +16,14 @@
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
 - **当前状态（2026-12-15 13:00 巡检）**：step 10320/24415（42.3%），loss ~3.64~3.73，val_loss@10250=3.740（ppl 42.11），未锁频（SM 1852 MHz / 80W / 83°C），12.48k tok/s，显存 2.83 GB，ETA ~15.4h（预计 12-16 凌晨 ~04:25 完成）。0.5B 里程碑 `step_10174.pt` 已落盘（12:49）；训练进程仍存活，未启动评测/分支。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
-- **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（每 30 分钟，首次 23:30，target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
+- **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（2026-12-15 13:15 起改为每小时整点触发，原为每 30 分钟；target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
 - [x] 推理脚本 `src/infer.py`（KV cache、top-p/top-k、温度、重复惩罚；CPU 45~57 tok/s；0.5B ckpt 已冒烟）
+- [x] 对话 SFT 分支已就绪（2026-12-15 14:00）：`branches/00_prepare_chat_sft.py` → `chat_train.jsonl` 8,912 条记录 / `chat_val.jsonl` 1,000 条（tavern 按 assistant 轮展开后 25,402 / 2,873 条样本）；`branches/train_chat.py`、`branches/eval_chat.py`、`src/chat.py` 已写，CPU 7 步冒烟 + 评测/生成路径冒烟通过。待主训练结束后训练。
 - [ ] 主跑完成
 - [ ] 基座评测（`src/eval_base.py`）
 - [ ] Embedding / 决策分支训练与评测
+- [ ] 对话 SFT 训练与评测（`branches/train_chat.py` → `branches/eval_chat.py`）
 
 ## 语料构建实况（字符，M）
 | 类别 | 目标 chars | 实际 chars | 说明 |
