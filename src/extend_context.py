@@ -82,6 +82,7 @@ def main():
     m = build_model(cfg["vocab"], cfg["d"], cfg["L"], cfg["n_heads"], cfg["n_kv"],
                     cfg["head_dim"], cfg["ffn"]).to(dev)
     m.load_state_dict(ck["model"])
+    del ck
     nparams = m.count_params()
     theta = float(args.theta)
     cos, sin = rope_cache(seq, m.cfg["head_dim"], dev, theta)
@@ -110,6 +111,7 @@ def main():
         theta = float(rk.get("rope_theta", theta))
         cos, sin = rope_cache(seq, m.cfg["head_dim"], dev, theta)
         print("[CTX RESUME] step=%d tokens=%s theta=%g" % (start_step, rk.get("tokens"), theta), flush=True)
+        del rk
 
     gen = torch.Generator()
     gen.manual_seed(args.seed)
