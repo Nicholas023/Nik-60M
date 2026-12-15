@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-15 12:52 巡检）**：**0.5B 里程碑已到（step 10174）**，`step_10174.pt` 已保存并校验（714 MB，step=10173，tokens=500,072,448，含 opt）。当前 step 10220/24415（41.9%），loss ~3.62~3.63，val_loss@10000=3.7608（ppl 42.98），未锁频（SM 1837 MHz / 79W / 84°C），12.5k tok/s，显存 2.83 GB，ETA ~15.5h（预计 12-16 凌晨 ~04:20 完成）。训练进程仍在跑，按约定只记录里程碑，不启动评测/分支。
+- **当前状态（2026-12-15 13:00 巡检）**：step 10320/24415（42.3%），loss ~3.64~3.73，val_loss@10250=3.740（ppl 42.11），未锁频（SM 1852 MHz / 80W / 83°C），12.48k tok/s，显存 2.83 GB，ETA ~15.4h（预计 12-16 凌晨 ~04:25 完成）。0.5B 里程碑 `step_10174.pt` 已落盘（12:49）；训练进程仍存活，未启动评测/分支。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（每 30 分钟，首次 23:30，target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
