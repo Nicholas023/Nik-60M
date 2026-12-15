@@ -143,7 +143,7 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 - **数据坑**：`lit_clean` 不是文学、`longdocs` 混着 RP 拼接与网文重切、`cn_web` V2.1 去重不足、`logic_clean` 过小、`en_fiction` 为古典公版、`code` 纯 Python、`cn_intimate` 是整本成人/言情长篇、RP-300M `prompts/` 96% 中文。
 - **`sft5k` 现成 heldout 有泄漏**（与 train 有 1 条 prompt 重复，两份 heldout 20 条完全相同）：切分必须按世界重做。
 - **笔记本 75 W 降频**：长时间满载实际吞吐可能低于基准；先 `nvidia-smi dmon` 观察稳定态再报工期。
-- **GPU 锁频（夜间降噪）**：低完整性 sandbox shell 执行 `nvidia-smi -lgc 900,900` 会报 `current user does not have permission`；需用 `pwsh` 的 `sandbox_permissions: "danger-full-access"` 提权执行一次。实测 900 MHz 后功耗 79→27W、温度 82→62°C、吞吐 12.4k→8.5k tok/s（0.69×）。`-lgc` 为驱动全局设置，**重启后失效**；恢复满速用提权 `nvidia-smi -rgc`。`-pl` 功耗墙在本机不可用；`-ac` 已废弃为 no-op。
+- **GPU 锁频（夜间降噪）**：低完整性 sandbox shell 执行 `nvidia-smi -lgc 900,900` 会报 `current user does not have permission`；需用 `pwsh` 的 `sandbox_permissions: "danger-full-access"` 提权执行一次。实测 900 MHz 后功耗 79→27W、温度 82→62°C、吞吐 12.4k→8.5k tok/s（0.69×）。`-lgc` 为驱动全局设置，**重启后失效**；恢复满速用提权 `nvidia-smi -rgc`（2026-12-15 10:05 用户要求解除锁频，已执行，SM 回到 ~1710-1860 MHz / ~60W / ~12.4k tok/s；**之后巡检不要自动重锁**）。`-pl` 功耗墙在本机不可用；`-ac` 已废弃为 no-op。
 
 ## 七、已定稿的执行基线（DESIGN_PROPOSAL v1.1 + DECISIONS，2026-12-14 定稿）
 
