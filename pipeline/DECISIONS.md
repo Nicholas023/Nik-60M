@@ -133,3 +133,13 @@
 - 评测：`branches/eval_chat.py` → `branches/chat/eval_chat.json`（held-out assistant-token loss/PPL + 每来源 8 条生成样例，报 stop_rate / rep4）；`src/chat.py` 是 ChatML 交互 CLI。
 - 局限：三源均派生自 RP-300M 且与预训练语料同源（sft5k / sft_pilot 可从 final_train、open_rp 回查），SFT 的 val 不是 OOD 泛化；60M 早期基座仍可能重复/跑题；未做 RLHF/DPO/安全对齐。
 
+
+## 10. 长上下文扩展阶段（2026-12-15 17:10，用户要求「后训练之前先拓展上下文，1千token聊两句就没了」）
+- 位置：**主训练 1.2B 完成之后、基座评测与三条后训练分支之前**，新增阶段 L。目标 1,024 → 4,096（4×）。8K 不在 4GB 卡上训练（设计已排除），推理如需更长可后续另做 RoPE 缩放评测。
+- 起点：`ckpt/step_24415.pt`（1.2B 主训练最终 ckpt）；全参数继续预训练；优化器重新初始化（AdamW β=(0.9,0.95), wd=0.1, clip=1.0）。
+- RoPE：θ 10,000 → **100,000**（`C.LONGCTX_THETA`）；序列长度 4,096。theta 写入扩展 ckpt 的 `rope_theta` 字段，`eval_base.py` / 各分支 / `infer.py` / `chat.py` / `eval_chat.py` 自动从 ckpt 读取（旧 ckpt 缺省仍是 10,000）。
+- 数据：`pipeline/05_build_longctx.py` → `data/mix/longctx4096.bin`、`data/mix/longval4096.bin`（统计 `pipeline/longctx_stats.json`）。只取**完整落在一篇文档内**的 4096-token 块（文档须 ≥4096 token），不跨文档拼；从 data/tokens 的 12 个有长文档类别中按配额随机取 **24,414 块 = 99,999,744 token（≈100M）**：cn_intimate 24.4%、wiki 18%、en_fiction 12%、cn_web 12%、js_ts 7%、config_shell 6%、logic_struct 6%、code_py 5%、cn_industry 5%、webnovel 4%、en_web 0.4%、lit 0.2%（实际配额见 stats；lit 长文档只有 6 块，缺口按配额再分配）。可用长文档块 32,998 块 = 135.2M token；本阶段只用约 100M（不重复）。
+- 验证：`data/mix/longval4096.bin` 41 块 × 4096 = 167,936 token，来自 held-out `data/tokens_val` 的单文档长块（wiki 11、code_py 8、js_ts 7、cn_web 6、webnovel 4、cn_industry 4、en_fiction 1）；`src/eval_longctx.py` 报 4096 loss/ppl、按位置分桶（4×1024），以及「最后 1024 token：满 4096 上下文 vs 只给最后 1024」的 loss 对比（`context_benefit`，>0 才算长上下文有用）。
+- 训练超参：seq 4096、mb 2 × accum 4 = 8 块/步 = **32,768 token/步**，**3,051 步 ≈ 100.0M token**（1 epoch 子集）；LR **6e-5 → 6e-6**（warmup 100，cosine，min_lr_ratio 0.1）；bf16 + 梯度检查点；每 250 步 `ckpt_ctx/latest.pt`，25/50/75/100% 存 `step_XXXXX.pt`；日志 `logs/train_ctx.out`、`logs/train_ctx.jsonl`、`logs/eval_ctx.jsonl`。mb/accum 留参数（`--bench` 可先实测显存/吞吐再调）。
+- 训练完成后：`src/eval_base.py --ckpt ckpt_ctx/latest.pt --tag ctx_main`（1024 标准 val，检查没有退化）；`src/eval_longctx.py --ckpt ckpt_ctx/latest.pt --tag ctx`；然后基座评测与 Embedding / 决策 / 对话 SFT 三分支都改用扩展后的 ckpt（`ckpt_ctx/latest.pt`）。
+- 后训练适配：对话 SFT 的数据 builder 保留更多历史（`--maxlen 4096`）；为避免 16×4096 的长 batch 过量，`train_chat.py` 新增 `--max-batch-tokens`（按 B×maxlen 的 padded token 预算贪心分批）：预算 16384 时 1 epoch 批数 1,588→1,761、最大 padded 16,384（与旧 16×1024 相同，显存风险不变）。Embedding（seq128）/决策（maxlen256）不需要改长度。

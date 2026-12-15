@@ -86,7 +86,8 @@ def main():
         dev = args.device
     sp = load_tokenizer()
     m, meta = load_model(args.ckpt, dev)
-    cos, sin = rope_cache(args.max_context, m.cfg["head_dim"], dev, C.ROPE_THETA)
+    theta = float(meta.get("rope_theta", C.ROPE_THETA))
+    cos, sin = rope_cache(args.max_context, m.cfg["head_dim"], dev, theta)
     print("[load] %s step=%s params=%.2fM device=%s" % (
         args.ckpt, meta.get("step"), m.count_params() / 1e6, dev), file=sys.stderr, flush=True)
 

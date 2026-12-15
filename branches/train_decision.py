@@ -90,7 +90,8 @@ def main():
     Yva = {k: np.array([r["labels"].get(k, -1) for r in val], dtype=np.int64) for k in TASKS}
 
     m, ck = load_base(args.ckpt or None, dev)
-    cos, sin = rope_cache(args.maxlen, C.HEAD_DIM, dev, C.ROPE_THETA)
+    theta = float(ck.get("rope_theta", C.ROPE_THETA))
+    cos, sin = rope_cache(args.maxlen, C.HEAD_DIM, dev, theta)
     heads = MultiHead(C.D_MODEL, {k: sizes[k] for k in TASKS}).to(dev)
     opt = torch.optim.AdamW(list(m.parameters()) + list(heads.parameters()), lr=args.lr,
                             betas=(0.9, 0.95), weight_decay=0.01)

@@ -20,10 +20,12 @@
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
 - [x] 推理脚本 `src/infer.py`（KV cache、top-p/top-k、温度、重复惩罚；CPU 45~57 tok/s；0.5B ckpt 已冒烟）
 - [x] 对话 SFT 分支已就绪（2026-12-15 14:00）：`branches/00_prepare_chat_sft.py` → `chat_train.jsonl` 8,912 条记录 / `chat_val.jsonl` 1,000 条（tavern 按 assistant 轮展开后 25,402 / 2,873 条样本）；`branches/train_chat.py`、`branches/eval_chat.py`、`src/chat.py` 已写，CPU 7 步冒烟 + 评测/生成路径冒烟通过。待主训练结束后训练。
-- [ ] 主跑完成
-- [ ] 基座评测（`src/eval_base.py`）
-- [ ] Embedding / 决策分支训练与评测
-- [ ] 对话 SFT 训练与评测（`branches/train_chat.py` → `branches/eval_chat.py`）
+- [x] 长上下文扩展已准备（2026-12-15 17:15）：`pipeline/05_build_longctx.py` 产出 `data/mix/longctx4096.bin`（24,414 块×4096，100.0M token，全部为单文档内整块；val `longval4096.bin` 41 块×4096=168k token）；`src/extend_context.py`（θ=100000，seq 4096，mb2×accum4=32,768 tok/step，3,051 步，lr 6e-5→6e-6，warmup 100）；`src/eval_longctx.py`；theta 已改为从 ckpt 自动读取，已接入 eval_base/branches/chat/infer。待主训练 [DONE] 后先跑扩展，再基座评测与三分支。
+- [ ] 主跑完成（1.200B / step 24415）
+- [ ] **长上下文扩展 1024→4096**（2026-12-15 17:10 用户新增；后训练之前）：`pipeline/05_build_longctx.py` → `src/extend_context.py` → `src/eval_longctx.py`；数据 `data/mix/longctx4096.bin` 已建（24,414 块 × 4096 = 100.0M token，纯文档内整块），θ 10000→100000，LR 6e-5→6e-6，3,051 步；ckpt 在 `ckpt_ctx/`
+- [ ] 基座评测（`src/eval_base.py`，主跑 1.2B 与扩展后两个 ckpt）
+- [ ] Embedding / 决策分支训练与评测（从扩展后的 `ckpt_ctx/latest.pt` 出发）
+- [ ] 对话 SFT 训练与评测（`branches/train_chat.py` → `branches/eval_chat.py`，maxlen 4096 / token-budget batch）
 
 ## 语料构建实况（字符，M）
 | 类别 | 目标 chars | 实际 chars | 说明 |

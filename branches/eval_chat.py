@@ -114,7 +114,8 @@ def main():
     dev = args.dev
     sp = load_sp()
     m, ck = load_chat(args.ckpt, dev)
-    cos, sin = rope_cache(args.maxlen, C.HEAD_DIM, dev, C.ROPE_THETA)
+    theta = float(ck.get("rope_theta", C.ROPE_THETA))
+    cos, sin = rope_cache(args.maxlen, C.HEAD_DIM, dev, theta)
     t0 = time.time()
     vl, vn, ne, srcs = val_eval(m, sp, args.val, dev, cos, sin, args.maxlen, args.max_reply)
     res = {"ckpt": args.ckpt, "step": ck.get("step"), "val_loss": round(vl, 5),

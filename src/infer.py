@@ -37,7 +37,8 @@ def load_model(ckpt_path, dev='cpu'):
                     cfg['head_dim'], cfg['ffn'])
     m.load_state_dict(ck['model'])
     m.to(dev).eval()
-    meta = {'step': ck.get('step'), 'tokens': ck.get('tokens'), 'config': cfg}
+    meta = {'step': ck.get('step'), 'tokens': ck.get('tokens'), 'config': cfg,
+            'rope_theta': float(ck.get('rope_theta', C.ROPE_THETA))}
     return m, meta
 
 
@@ -184,7 +185,7 @@ def main():
     sp = load_tokenizer()
     eos_id = sp.piece_to_id(C.EOS_PIECE)
     m, meta = load_model(args.ckpt, dev)
-    cos_full, sin_full = rope_cache(args.max_context, m.cfg['head_dim'], dev, C.ROPE_THETA)
+    cos_full, sin_full = rope_cache(args.max_context, m.cfg['head_dim'], dev, meta['rope_theta'])
     print('[load] %s  step=%s  tokens=%s  params=%.2fM  device=%s' % (
         args.ckpt, meta['step'], meta['tokens'], m.count_params() / 1e6, dev), file=sys.stderr, flush=True)
     print('[note] 这是预训练基座，只做续写；没有聊天模板、没有指令微调。', file=sys.stderr, flush=True)

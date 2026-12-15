@@ -65,3 +65,16 @@ STAGE_SHARES = [
     },
 ]
 EOS_PIECE = "<|endoftext|>"
+
+# ---- 长上下文扩展（2026-12-15 加：后训练前 1024 -> 4096）----
+LONGCTX_SEQ = 4096
+LONGCTX_BLOCKS = 24414            # 24,414 × 4096 = 99,999,744 tokens
+LONGCTX_THETA = 100000.0          # RoPE theta：10,000 -> 100,000（扩到 4K）
+LONGCTX_SHARES = {                # 只用 "长文档内整块" 的类别；按可用块供给做配额
+    "cn_intimate": 24.4, "wiki": 18.0, "en_fiction": 12.0, "cn_web": 12.0,
+    "webnovel": 4.0, "js_ts": 7.0, "config_shell": 6.0, "logic_struct": 6.0,
+    "code_py": 5.0, "cn_industry": 5.0, "en_web": 0.4, "lit": 0.2,
+}
+LONGCTX_FILE = "data/mix/longctx4096.bin"
+LONGCTX_VAL_FILE = "data/mix/longval4096.bin"
+

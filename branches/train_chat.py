@@ -150,13 +150,32 @@ def masked_loss(m, ids, lab, cos, sin):
     return tot / n, n
 
 
-def evaluate(m, exs, cos, sin, dev, batch, ac):
+def group_by_token_budget(exs, order, max_batch, max_tokens):
+    """order 已按长度升序；贪心分批，限制 padded tokens (B*max_len) <= max_tokens。"""
+    if max_tokens <= 0:
+        return [order[k:k + max_batch] for k in range(0, len(order), max_batch)]
+    groups, cur, cur_max = [], [], 0
+    for i in order:
+        li = len(exs[i][0])
+        nm = max(cur_max, li)
+        if cur and ((len(cur) + 1) > max_batch or (len(cur) + 1) * nm > max_tokens):
+            groups.append(cur)
+            cur, cur_max = [], 0
+            nm = li
+        cur.append(i)
+        cur_max = nm
+    if cur:
+        groups.append(cur)
+    return groups
+
+
+def evaluate(m, exs, cos, sin, dev, batch, ac, max_tokens=0):
     m.eval()
     tot, n = 0.0, 0
     order = sorted(range(len(exs)), key=lambda i: len(exs[i][0]))
+    groups = group_by_token_budget(exs, order, batch, max_tokens)
     with torch.no_grad():
-        for k in range(0, len(order), batch):
-            idx = order[k:k + batch]
+        for idx in groups:
             ids, lab = collate(exs, idx)
             ids, lab = ids.to(dev), lab.to(dev)
             with ac:
@@ -176,6 +195,7 @@ def main():
     ap.add_argument("--out", default="branches/chat")
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--max-batch-tokens", type=int, default=0, help=">0: 按 padded tokens (B*maxlen) 上限分批，适配 maxlen=4096")
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--wd", type=float, default=0.01)
     ap.add_argument("--warmup", type=int, default=50)
@@ -212,17 +232,19 @@ def main():
         raise SystemExit("empty data")
 
     m, ck = load_base(args.ckpt, dev)
+    theta = float(ck.get("rope_theta", C.ROPE_THETA))
     del ck
-    cos, sin = rope_cache(args.maxlen, C.HEAD_DIM, dev, C.ROPE_THETA)
+    cos, sin = rope_cache(args.maxlen, C.HEAD_DIM, dev, theta)
     opt = torch.optim.AdamW(m.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=args.wd)
-    steps_per_epoch = (len(tr) + args.batch - 1) // args.batch
+    _ord = sorted(range(len(tr)), key=lambda i: len(tr[i][0]))
+    steps_per_epoch = len(group_by_token_budget(tr, _ord, args.batch, args.max_batch_tokens))
     total_steps = steps_per_epoch * args.epochs
 
     def batches_for(exs, seed):
         rng = random.Random(seed)
         order = list(range(len(exs)))
         order.sort(key=lambda i: len(exs[i][0]))
-        bs = [order[i:i + args.batch] for i in range(0, len(order), args.batch)]
+        bs = group_by_token_budget(exs, order, args.batch, args.max_batch_tokens)
         for bb in bs:
             rng.shuffle(bb)
         rng.shuffle(bs)
@@ -236,7 +258,7 @@ def main():
 
     def do_eval():
         nonlocal last_eval_step
-        vl, vn = evaluate(m, va, cos, sin, dev, max(8, args.batch), ac)
+        vl, vn = evaluate(m, va, cos, sin, dev, max(8, args.batch), ac, args.max_batch_tokens)
         last_eval_step = step
         rec = {"step": step, "val_loss": round(vl, 5), "val_ppl": round(math.exp(min(20, vl)), 3)}
         hist.append(rec)
@@ -280,12 +302,13 @@ def main():
            "src_train": tr_src, "src_val": va_src, "supervised_tokens": n_sup,
            "steps": step, "epochs": args.epochs, "batch": args.batch, "lr": args.lr,
            "warmup": args.warmup, "maxlen": args.maxlen, "max_reply": args.max_reply,
+           "max_batch_tokens": args.max_batch_tokens,
            "wd": args.wd, "seed": args.seed, "elapsed_s": round(time.time() - t_start, 1),
            "final": final, "history": hist,
            "template": "<|im_start|>{role}\\n{content}<|im_end|>"}
     if not args.no_save:
-        torch.save({"model": m.state_dict(), "config": cfg, "args": vars(args), "step": step},
-                   os.path.join(args.out, "chat_model.pt"))
+        torch.save({"model": m.state_dict(), "config": cfg, "args": vars(args), "step": step,
+                    "rope_theta": theta}, os.path.join(args.out, "chat_model.pt"))
         json.dump(res, open(os.path.join(args.out, "metrics.json"), "w", encoding="utf-8"),
                   ensure_ascii=False, indent=2)
     print("[DONE] steps=%d final_val_loss=%.4f ppl=%.2f" % (

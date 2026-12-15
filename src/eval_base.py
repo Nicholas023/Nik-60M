@@ -91,7 +91,8 @@ def main():
     dev = args.dev
     m, ck = load_model(args.ckpt, dev)
     nparams = m.count_params()
-    cos, sin = rope_cache(C.SEQ, C.HEAD_DIM, dev, C.ROPE_THETA)
+    theta = float(ck.get("rope_theta", C.ROPE_THETA))
+    cos, sin = rope_cache(C.SEQ, C.HEAD_DIM, dev, theta)
     res = {"ckpt": args.ckpt, "step": ck.get("step"), "tokens": ck.get("tokens"),
            "params": nparams, "arch": m.cfg}
     try:

@@ -31,7 +31,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 
 注意：
 - 词表 24K，使用 `tokenizer/nik24k.model`（SentencePiece）。`<|endoftext|>`=1；聊天类 special token 在预训练中基本没出现，不要指望 chat template 生效。
-- 训练上下文 1024 token；生成达到 `max-context` 会截断，未做滑窗长上下文。
+- 主训练上下文 1024 token；**主训练结束后先做长上下文扩展 1024→4096（见下节）**，再做基座评测与后训练。生成达到 `max-context` 会截断，未做滑窗长上下文。
 - 截至 0.5B token（step 10173，val_loss 3.76）仍是早期基座，续写会出现重复、逻辑不通，这是训练阶段的正常现象；最终效果以 1.2B 训练结束后的评测为准。
 - 实测（CPU，RTX 训练同时进行）：0.5B milestone ckpt 约 45~57 tok/s；KV cache 与全量前向 logits 最大差 7.6e-6。
 
@@ -44,13 +44,28 @@ $env:PYTHONIOENCODING = 'utf-8'
 
 当前主跑日志：`logs/train_main.out`，指标 `logs/train_main.jsonl`，验证 `logs/eval_main.jsonl`，检查点 `ckpt/latest.pt`（每 400 步）。
 
+## 长上下文扩展（2026-12-15 新增：主训练结束后、后训练之前）
+
+主训练上下文 1024 token 对聊天太短。用户要求在后训练之前先把上下文扩到 **4096**：
+
+- **数据**：`pipeline/05_build_longctx.py` → `data/mix/longctx4096.bin`（24,414 块 × 4096 = 99.99M token，只取**单篇长文档内部**的整块，文档须 ≥4096 token）+ `data/mix/longval4096.bin`（41 块 = 168k token）；统计见 `pipeline/longctx_stats.json`。
+- **训练**：`src/extend_context.py`，从 `ckpt/step_24415.pt` 出发全参数继续预训练；RoPE θ 10,000→100,000，seq 4096，mb 2 × accum 4 = 32,768 token/步，3,051 步（约 100M token），lr 6e-5→6e-6（warmup 100，cosine），bf16 + 梯度检查点；产出 `ckpt_ctx/latest.pt` 与 25/50/75/100% 里程碑，日志 `logs/train_ctx.out`。
+- **评测**：`src/eval_longctx.py --ckpt ckpt_ctx/latest.pt --tag ctx` → 4096 val loss/ppl、4 段位置分桶、尾部 1024 token 在「满 4096 上下文 vs 只给 1024」下的 loss 差（`context_benefit` 应 >0）。`eval/longctx_<tag>.json`。
+- **theta 兼容**：扩展 ckpt 里带 `rope_theta`；`eval_base.py` / 三分支 / `infer.py` / `chat.py` / `eval_chat.py` 自动读取（旧 ckpt 缺省仍为 10,000）。`infer.py` / `chat.py` 的 `--max-context` 可设到 4096。
+- **之后**：基座评测与三条分支都改用 `ckpt_ctx/latest.pt`；对话 SFT 用 `--maxlen 4096 --max-batch-tokens 16384`（token-budget 分批：最大 padded 16,384 ≈ 原 16×1024，批数 1,588→1,761）。
+
 ## 评测 / 分支（主训练结束后）
 
 ```powershell
-& $py 'src\eval_base.py' --ckpt 'ckpt\latest.pt' --tag main
-& $py 'branches\train_embedding.py' --epochs 1 --batch 64 --lr 8e-5
-& $py 'branches\train_decision.py' --epochs 1 --batch 64 --lr 6e-5 --maxlen 256
-& $py 'branches\train_chat.py' --epochs 1 --batch 16 --lr 1e-4
+# 0) 主训练 [DONE] 后先做长上下文扩展，再做评测（GPU 串行）
+& $py -u 'src\extend_context.py' --ckpt 'ckpt\step_24415.pt' --out ckpt_ctx --tag ctx
+& $py 'src\eval_longctx.py' --ckpt 'ckpt\latest.pt' --tag main4096    # 扩展前对照（theta 自动取 ckpt，缺省 10000）
+& $py 'src\eval_longctx.py' --ckpt 'ckpt_ctx\latest.pt' --tag ctx
+# 1) 基座评测 + 三分支都用扩展后的 base
+& $py 'src\eval_base.py' --ckpt 'ckpt_ctx\latest.pt' --tag ctx_main
+& $py 'branches\train_embedding.py' --epochs 1 --batch 64 --lr 8e-5 --ckpt ckpt_ctx/latest.pt
+& $py 'branches\train_decision.py' --epochs 1 --batch 64 --lr 6e-5 --maxlen 256 --ckpt ckpt_ctx/latest.pt
+& $py 'branches\train_chat.py' --epochs 1 --batch 16 --lr 1e-4 --ckpt ckpt_ctx/latest.pt --maxlen 4096 --max-batch-tokens 16384
 & $py 'branches\eval_chat.py' --tag chat
 ```
 

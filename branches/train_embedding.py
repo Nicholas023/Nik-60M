@@ -72,7 +72,8 @@ def main():
     query_worlds = [q["world"] for q in val["queries"]]
 
     m, ck = load_base(args.ckpt or None, dev)
-    cos, sin = rope_cache(args.seq, C.HEAD_DIM, dev, C.ROPE_THETA)
+    theta = float(ck.get("rope_theta", C.ROPE_THETA))
+    cos, sin = rope_cache(args.seq, C.HEAD_DIM, dev, theta)
     opt = torch.optim.AdamW(m.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.01)
     steps_per_epoch = max(1, len(train) // args.batch)
     total_steps = args.steps if args.steps > 0 else steps_per_epoch * args.epochs
