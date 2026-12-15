@@ -18,6 +18,7 @@
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（每 30 分钟，首次 23:30，target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
+- [x] 推理脚本 `src/infer.py`（KV cache、top-p/top-k、温度、重复惩罚；CPU 45~57 tok/s；0.5B ckpt 已冒烟）
 - [ ] 主跑完成
 - [ ] 基座评测（`src/eval_base.py`）
 - [ ] Embedding / 决策分支训练与评测
