@@ -143,3 +143,9 @@
 - 训练超参：seq 4096、mb 2 × accum 4 = 8 块/步 = **32,768 token/步**，**3,051 步 ≈ 100.0M token**（1 epoch 子集）；LR **6e-5 → 6e-6**（warmup 100，cosine，min_lr_ratio 0.1）；bf16 + 梯度检查点；每 250 步 `ckpt_ctx/latest.pt`，25/50/75/100% 存 `step_XXXXX.pt`；日志 `logs/train_ctx.out`、`logs/train_ctx.jsonl`、`logs/eval_ctx.jsonl`。mb/accum 留参数（`--bench` 可先实测显存/吞吐再调）。
 - 训练完成后：`src/eval_base.py --ckpt ckpt_ctx/latest.pt --tag ctx_main`（1024 标准 val，检查没有退化）；`src/eval_longctx.py --ckpt ckpt_ctx/latest.pt --tag ctx`；然后基座评测与 Embedding / 决策 / 对话 SFT 三分支都改用扩展后的 ckpt（`ckpt_ctx/latest.pt`）。
 - 后训练适配：对话 SFT 的数据 builder 保留更多历史（`--maxlen 4096`）；为避免 16×4096 的长 batch 过量，`train_chat.py` 新增 `--max-batch-tokens`（按 B×maxlen 的 padded token 预算贪心分批）：预算 16384 时 1 epoch 批数 1,588→1,761、最大 padded 16,384（与旧 16×1024 相同，显存风险不变）。Embedding（seq128）/决策（maxlen256）不需要改长度。
+
+## 11. 检查点保留（2026-12-16 20:53，用户提出「我正好要做一个和 kv 缓存有关的研究，请保留所有检查点」）
+- 用户澄清：**不是**要每步另存快照，而是**按现有节奏保存下来的检查点不要删除**。
+- 现行保存节奏（`src/train.py`）：每 400 步覆盖写 `ckpt/latest.pt`；每 2000 步写 `ckpt/step_XXXXX.pt`；里程碑（0.3B/0.5B/0.6B/1.0B/1.2B）另存 `step_XXXXX.pt`；长上下文阶段 `ckpt_ctx/latest.pt` 每 250 步、25/50/75/100% 存 `step_XXXXX.pt`。
+- 策略：**任何检查点都不删除**（`ckpt/`、`ckpt_ctx/` 下的 `latest.pt`、`step_*.pt` 全部保留）；不新增额外快照。截至 2026-12-16 20:54，ckpt/ 有 13 个独立 `step_*.pt` + latest 共 14 个文件 ≈ 9.31 GiB（D 盘约 35 GB 空闲，够本阶段用）。
+- 曾试过 `src/snapshot_ckpt.py` watcher（每个 400 步把 latest 另存到 `ckpt/all/`），按用户澄清已停止并删除（未产生额外文件、`ckpt/all` 已移除）。
