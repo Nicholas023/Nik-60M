@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-16 09:29 训练暂停）**：用户要求暂停训练，已停止进程（python 进程 0，GPU 0% / 66 MiB / 6.7 W，SM 仍锁 900 MHz）。停时日志 **step 18570/24415（76.0%），已进入 S2 阶段（stg=2，18312 起）**。最后的 `ckpt/latest.pt` = **step 18399（tokens=904,396,800，09:12:23，含 opt）**；恢复用 `src/train.py --resume` 从 step 18400 续训（重跑 ~170 步，约 16 分钟）。暂停前 val_loss@18500=3.5465（ppl 34.69）。每小时巡检已暂停，等用户说「继续」后恢复；继续时仍保持 900 MHz 锁频。
+- **当前状态（2026-12-16 18:47 续训，全速）**：按用户指示已执行 `nvidia-smi -rgc` 解锁，并 `--resume` 从 step 18400 续训（PID 59368，日志 `[RESUME] step=18400 tokens_seen=904396800`）。当前 step 18410/24415（75.4%），stg=2，SM 1875 MHz / 79W / 74°C，**~12.4k tok/s**，显存 2.84 GB，ETA ~6.6h（预计 12-17 凌晨 ~01:25 完成）。每小时巡检已恢复（下次 19:00）；**保持不锁频**。1.0B 里程碑 step 20344 预计 ~20:55。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（2026-12-15 13:15 起改为每小时整点触发，原为每 30 分钟；target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
