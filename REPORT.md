@@ -50,6 +50,12 @@
 ### 4.1 基座评测 src/eval_base.py
 val loss/PPL + 分类别 PPL + 5 条样例生成 → eval/base_eval_main.json（结果待填）。
 
+**1.0B 里程碑先行评测（`ckpt/step_20345.pt`，2026-12-16 21:12，CPU 侧，`--dev cpu --tag 1b_cpu`，不占 GPU）**
+
+- **val_loss = 3.51862 / ppl = 33.738**（512 块 = 524,288 token）；与训练中 GPU eval 一致（3.52104@20250、3.51640@20500）。
+- 分类别 PPL 最低：en_struct 1.62（仅 2,048 token，样本太小）、config_shell 2.57、js_ts 5.22、code_py 5.82、final_train 14.40、logic_struct 15.01、en_web 18.53；中文网页/文学更难：cn_web 62.17、lit 62.38，**open_rp 142.87（loss 4.96）最高**。cn_intimate 的 tokens_val 为空（0 字节），无类别 PPL。
+- 5 条样例（eval/samples_1b_cpu.json，temperature 0.8 / top_p 0.9）：叙事续写「她端着茶杯走到窗边，雨还在下。」→ 对白与场景继续得较连贯；聊天式 prompt「用户：我今天心情很差…助手：」仍绕（「早上八点多，我想咨询一下…」）；`def quicksort(arr):` 续写错误（logging 代码、复读）；英文 prompt 退化。**结论：模型已学到基本的叙事/文风，但还不是可用的聊天模型。**
+
 ### 4.2 Embedding 分支（记忆语义检索）
 - 数据：branches/00_prepare_data.py 派生，**120,000 对**（query=对话前 200 字，doc=同世界书设定/人物卡/场景 300 字内）；按 world_name MD5 哈希留出 10% 世界；
   val 检索库 4,892 条（439 个未见世界）、1,200 query。

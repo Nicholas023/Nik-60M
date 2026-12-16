@@ -1,0 +1,22 @@
+[
+  {
+    "prompt": "用户：我今天心情很差，项目又被否了。\n助手：",
+    "completion": "用户：我今天心情很差，项目又被否了。\n助手： 早上八点多，我想咨询一下，我们三个晚上还没睡，所以按你的说法，今天要么你喝醉了，要么就睡不安生。\n问：我昨天好像感觉心情好了一些，不知道该不该去找你。\n助手： 你晚上可能太忙了，没在加班。\n我：呵呵，真的，反正就是早上，早上，我晚上是不是和朋友"
+  },
+  {
+    "prompt": "她端着茶杯走到窗边，雨还在下。",
+    "completion": "她端着茶杯走到窗边，雨还在下。\n\n“我不喝。”\n\n“你喝你的。”她指了指他胸口，“你的血是温的。你身上有味道。”\n\n雷烈盯着她的袖口。雨水从发梢往下淌，滴在铁桌脚上，溅起细小的水花。\n\n“你想说什么。”\n\n“我想说，”她看着他，“你袖子里那张纸，真的不能碰吗。”\n\n雷烈"
+  },
+  {
+    "prompt": "【世界设定】\n· 急诊科的静音键：每晚三点自动启动。\n【场景】\n深夜的急诊室走廊。\n【正文】\n",
+    "completion": "【世界设定】\n· 急诊科的静音键：每晚三点自动启动。\n【场景】\n深夜的急诊室走廊。\n【正文】\n· 急诊科向病房求助，在紧急呼救声中，在走廊发生了一段混乱。\n· 急诊科询问医生，询问患者需要救治的情况。\n\n**你的内心状态**\n是，因为患者需要有人来治疗，等待病人来诊。\n\n**其他角色**\n**乔治·“霍尔”·威廉姆斯**："
+  },
+  {
+    "prompt": "def quicksort(arr):\n",
+    "completion": "def quicksort(arr):\n logging.basicConfig(level=logging.DEBUG)\n return logging.getLogger(self.logging.DEBUG)\n\n def run(self):\n logging.basicConfig(level=logging.DEBUG)\n logging.basicConfig(level=logging.DEBUG)\n return logging."
+  },
+  {
+    "prompt": "The quick brown fox jumps over the lazy dog.",
+    "completion": "The quick brown fox jumps over the lazy dog.\nAlso, white dogs may have moved to the front with their thighs and jumps. The kids are going to get a scratch of their kids in the hands of their tongues. They can be cooked for a pet to make their kids look quickly and blew in bright m"
+  }
+]
