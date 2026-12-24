@@ -10,6 +10,8 @@
 
 ## 权重下载（GitHub Release v1.0.0）
 
+**Hugging Face**: <https://huggingface.co/NicholasKin/Nik-60M> （同一套 5 个权重 + tokenizer，2026-12-24 发布）
+
 权重体积超过 GitHub 普通仓库单文件 100MB 限制，因此以 **GitHub Release 资产**发布：[v1.0.0](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0)（pre-release，研究预览）
 
 | 资产 | 大小 | 说明 |

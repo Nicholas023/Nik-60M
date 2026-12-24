@@ -56,11 +56,11 @@
 
 - GitHub 公开仓库：https://github.com/Nicholas023/Nik-60M （代码、文档、评测 JSON 已推送）
 - **GitHub Release v1.0.0**（pre-release）：https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0 —— 8 个资产：
-ik60m-base-1.2b.pt（714MB）、
-ik60m-ctx4k.pt（714MB）、
-ik60m-chat-sft.pt、
-ik60m-embedding.pt、
-ik60m-decision.pt（各 238MB）、
-ik24k.model/.vocab、SHA256SUMS.txt。
+nik60m-base-1.2b.pt（714MB）、
+nik60m-ctx4k.pt（714MB）、
+nik60m-chat-sft.pt、
+nik60m-embedding.pt、
+nik60m-decision.pt（各 238MB）、
+nik24k.model/.vocab、SHA256SUMS.txt。
 - 中间 checkpoint（ckpt/ 17 个 + ckpt_ctx/ 4 个）仍在本地，未上传。
-- HF：已装 huggingface_hub 2.8.0；无 HF token，且 huggingface.co 直连 TCP443 超时（hf-mirror.com 可达）——待用户提供 token 再试。
+- **Hugging Face**：https://huggingface.co/NicholasKin/Nik-60M （public，2026-12-24 17:23 发布；5 个权重 + tokenizer + config + src + README/REPORT + SHA256SUMS；LFS sha256 与本地 SHA256SUMS 一致）。
