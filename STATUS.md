@@ -1,6 +1,6 @@
 # Nik-60M 进度日志（自动执行）
 
-> 最近更新：2026-12-24 16:45（Asia/Shanghai）
+> 最近更新：2026-12-24 19:55（Asia/Shanghai）
 
 ## 里程碑
 - [x] 源盘点 / 设计提案（DESIGN_PROPOSAL v1.1）
@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-24 19:00 巡检）**：**chat v2 epoch2 训练中**：step 1800/5316（33.9%），20.0min，loss ~2.61，lr 3.84e-05；e2 val@1750=3.1830（尚高于 epoch1 的 3.1238，等余弦末期再判）。PID 22064 存活；GPU 全速（1657-1860MHz，一次瞬时掉到 1100MHz 后回升，未改锁频）；ETA ~35min → 约 19:35 完成。完成后 eval_chat 在 general-only 与 RP val 上对比 e2/epoch1/v1，选最佳，更新 REPORT/README/STATUS + HF/GitHub。
+- **当前状态（2026-12-24 19:55，通用对话 SFT v2 完成）**：e2 5316 步（58.8min）完成：general-only val **3.16780** / RP 3.15151 / 混合 val 3.15601（e1：3.14963 / 3.11394 / 3.12381；v1：4.02480 / 2.96552）。**最终选 e2**（「你好」「你是谁？」「1+1等于几？」「谢谢」「我今天心情不好」都正常；知识问答/指令跟随仍差）。权重 `branches/chat_v2_e2/chat_model.pt`（e1 保留 `branches/chat_v2/`）；probe `eval/chat_v2_e2_prompt_probe.json`。下一步：HF 上传 `nik60m-chat-sft-v2.pt` + GitHub Release + 文档（本轮完成）。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（2026-12-15 13:15 起改为每小时整点触发，原为每 30 分钟；target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。

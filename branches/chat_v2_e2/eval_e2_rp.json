@@ -1,0 +1,27 @@
+{
+  "ckpt": "branches\\chat_v2_e2\\chat_model.pt",
+  "step": 5316,
+  "val_loss": 3.15151,
+  "val_ppl": 23.371,
+  "val_supervised_tokens": 495273,
+  "val_examples": 2873,
+  "val_src": {
+    "sft5k": 484,
+    "sft_pilot": 261,
+    "tavern": 2128
+  },
+  "gen_cfg": {
+    "max_new": 160,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "rep_penalty": 1.1,
+    "seed": 20261215
+  },
+  "samples": [],
+  "gen_summary": {
+    "n": 0,
+    "avg_tokens": 0,
+    "stop_rate": 0,
+    "avg_rep4": 0
+  }
+}

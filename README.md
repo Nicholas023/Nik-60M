@@ -6,7 +6,7 @@
 - 设计与决策：[DESIGN_PROPOSAL.md](DESIGN_PROPOSAL.md)、[pipeline/DECISIONS.md](pipeline/DECISIONS.md)
 - 工作区事实/环境：[AGENTS.md](AGENTS.md)
 
-**最终成绩（2026-12-24）**：主预训练 1.2B → 1024→4096 长上下文扩展 → 基座评测 → Embedding / 决策 / 对话 SFT 三分支全部完成。基座（step 24415）1024 val_loss **3.48803 / ppl 32.721**；4096 扩展 val_loss **2.82422 / ppl 16.848**（扩展前同 val 5.02416）；对话 SFT val_loss 2.96552 / ppl 19.405。详见 [REPORT.md](REPORT.md)。
+**最终成绩（2026-12-24）**：主预训练 1.2B → 1024→4096 长上下文扩展 → 基座评测 → Embedding / 决策 / 对话 SFT 三分支全部完成。基座（step 24415）1024 val_loss **3.48803 / ppl 32.721**；4096 扩展 val_loss **2.82422 / ppl 16.848**（扩展前同 val 5.02416）；对话 SFT v1 val_loss 2.96552 / ppl 19.405；**通用对话 v2（e2）general-only val 3.16780**（v1 4.02480 → 明显改善；「你好/你是谁/1+1」已正常）。详见 [REPORT.md](REPORT.md)。
 
 ## 权重下载（GitHub Release v1.0.0）
 
@@ -18,7 +18,8 @@
 |---|---:|---|
 | `nik60m-base-1.2b.pt` | 714 MB | 主预训练最终 ckpt（step 24415，1.2B token，1024 ctx） |
 | `nik60m-ctx4k.pt` | 714 MB | 长上下文扩展 ckpt（step 3051，4096 ctx，θ=100000） |
-| `nik60m-chat-sft.pt` | 238 MB | 对话 SFT 分支（ChatML，用 `src/chat.py`） |
+| `nik60m-chat-sft.pt` | 238 MB | 对话 SFT v1（RP 数据；ChatML，用 `src/chat.py`） |
+| `nik60m-chat-sft-v2.pt` | 238 MB | **通用对话 SFT v2（e2，推荐）**（ChatML，用 `src/chat.py`） |
 | `nik60m-embedding.pt` | 238 MB | Embedding 记忆检索分支 |
 | `nik60m-decision.pt` | 238 MB | 决策多任务分类分支 |
 | `nik24k.model` / `nik24k.vocab` | 355 KB / 341 KB | 24K SentencePiece 分词器 |
@@ -93,13 +94,15 @@ $env:PYTHONIOENCODING = 'utf-8'
 
 - **Embedding 检索**：基座 mean-pooling + InfoNCE（120K 对，按世界留出 val）。
 - **决策多任务分类**：9 个线性头（tone/hint/关系/冲突/题材/时代/开场/视角/调性）。
-- **对话 SFT（ChatML）**：tavern / sft_pilot / sft5k 三源，训练 25,402 条 / 验证 2,873 条；只对 assistant 回复计 loss；产出 `branches/chat/chat_model.pt`。
+- **对话 SFT（ChatML，v1）**：tavern / sft_pilot / sft5k 三源，训练 25,402 条 / 验证 2,873 条；只对 assistant 回复计 loss；产出 `branches/chat/chat_model.pt`
+- **对话 SFT v2（通用，2026-12-24）**：+ alpaca-zh 47,370 / COIG 6,183 / wiki_intro 1,455 / smalltalk 79；e2 再 smalltalk×16、算术 600、basic_qa 36，合计 80,450→82,271 条。general-only val 4.0248(v1) → 3.1496(e1) → 3.1678(e2)，推荐权重 `branches/chat_v2_e2/chat_model.pt`；「你好/你是谁/1+1」已正常，知识问答仍不可靠。。
 
 对话 SFT 模型的推理入口是 `src/chat.py`（`<|im_start|>role\n…<|im_end|>` 模板，生成在 `<|im_end|>` 停止）：
 
 ```powershell
-& $py 'src\chat.py' --ckpt 'branches\chat\chat_model.pt' --prompt "你好，今天过得怎么样？"
-& $py 'src\chat.py' --ckpt 'branches\chat\chat_model.pt' --interactive   # 多轮；/reset 清空，/q 退出
+& $py 'src\chat.py' --ckpt 'branches\chat_v2_e2\chat_model.pt' --max-context 4096 --prompt "你好"     # 推荐：通用对话 v2
+& $py 'src\chat.py' --ckpt 'branches\chat_v2_e2\chat_model.pt' --max-context 4096 --interactive   # 多轮；/reset 清空，/q 退出
+# v1（RP 风）: --ckpt branches\chat\chat_model.pt --max-context 4096
 ```
 
 结果已写入 `eval/`、`branches/chat/eval_chat.json`，并汇总到 [REPORT.md](REPORT.md)。

@@ -1,0 +1,35 @@
+{
+  "ckpt": "branches\\chat\\chat_model.pt",
+  "step": 1761,
+  "val_loss": 3.25837,
+  "val_ppl": 26.007,
+  "val_supervised_tokens": 684512,
+  "val_examples": 3989,
+  "val_src": {
+    "alpaca_zh": 960,
+    "sft_pilot": 261,
+    "sft5k": 484,
+    "coig_wiki_zgbk": 26,
+    "tavern": 2128,
+    "coig_wikihow": 22,
+    "coig_zhihu": 47,
+    "wiki_intro": 45,
+    "coig_wiki_10why": 7,
+    "coig_wiki_agri": 5,
+    "coig_wiki_digital": 4
+  },
+  "gen_cfg": {
+    "max_new": 160,
+    "temperature": 0.7,
+    "top_p": 0.9,
+    "rep_penalty": 1.1,
+    "seed": 20261215
+  },
+  "samples": [],
+  "gen_summary": {
+    "n": 0,
+    "avg_tokens": 0,
+    "stop_rate": 0,
+    "avg_rep4": 0
+  }
+}

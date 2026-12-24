@@ -127,6 +127,26 @@
   - 样例：tavern 风格能写出具名角色、动作描写与引号的连续对白，但常与当前 user 话题不咬合；sft_pilot / sft5k 仍有复读、模板泄漏、逻辑跳跃。**这是可对话的雏形，不是可用聊天助手。**
 - 产物：`branches/chat/chat_model.pt`、`metrics.json`、`eval_chat.json`；推理用 `src/chat.py --ckpt branches/chat/chat_model.pt`。
 
+### 8.1 通用对话 SFT v2（2026-12-24 追加，用户要求补通用聊天/短问答）
+
+**动机**：v1 的 SFT 数据全是 RP/小说（tavern 73%），「你好」会续写成小说场景。用户要求补通用聊天/短问答/指令数据后重训对话分支。
+
+**数据**（`branches/00_prepare_chat_v2.py` → `branches/data/chat_v2_{train,val}.jsonl`）：
+- 训练 **80,450 条 / 14.18M 监督 token**：alpaca-zh 47,370、COIG 6,183（wikihow 1,257 / wiki_zgbk 1,628 / zhihu 2,513 / wiki_agri 403 / 10why 189 / digital 154 / ...）、wiki_intro 1,455、手写 smalltalk 79、原 RP 25,402。
+- 通用验证集 **1,116 条**（general-only：alpaca_zh 960 + COIG/wiki 156；`chat_general_val.jsonl`），原 RP val 2,873 条照旧。
+- 模板/监督口径与 v1 相同（只对最后 assistant 回复计 CE）。
+
+**epoch1**（`branches/chat_v2/`，lr 1e-4，5,202 步，56.8 分钟，从 ckpt_ctx/latest.pt 出发）：
+- **general-only val 3.14963 / ppl 23.33**（v1 4.02480 → −0.875）；**RP val 3.11394**（v1 2.96552，+0.148）；混合 val 3.12381 / ppl 22.73。
+- 「你好」已正常（「你好！很高兴见到你。有什么我可以为你做的吗？」）；但「你是谁？」「1+1等于几？」仍答错。
+
+**epoch2**（`branches/chat_v2_e2/`，从 v2 epoch1 继续，lr 5e-5，5,316 步，58.8 分钟）：
+- 数据：smalltalk ×16（79→1,264）、算术 600、basic_qa 36 条，合计 82,271 条（14.20M 监督 token）。
+- val：general-only **3.16780**、RP **3.15151**、混合 3.15601 / ppl 23.48（比 epoch1 略高约 0.02~0.04）。
+- 15 条 prompt probe（`eval/chat_v2_e2_prompt_probe.json`）：**你好 / 你是谁 / 1+1 / 谢谢 / 我今天心情不好** 都正常（如「1 + 1 = 2。」「我是 Nik-60M，一个从零训练的中文对话助手。」「抱歉听到你心情不好。想聊的话，我在这里听你说。」），「什么是机器学习」能给出通顺定义；但 **知识问答仍不可靠**（三原色/静宁文庙/太阳系答错、重复），指令跟随很差（礼貌改写失败）。
+- **最终选 e2 作为对话 v2**（短对话行为更符合目的）；e1 的 val 更低，权重保留在 `branches/chat_v2/chat_model.pt` 作为低 val 对照。v2 权重：`branches/chat_v2_e2/chat_model.pt` → HF `nik60m-chat-sft-v2.pt`。
+- 结论：从「只会 RP 续写的小说模型」迈到「能寒暄、自我介绍、简单算术」；但 60M 容量下知识/指令跟随仍远不如大模型，通用评测是同源模板数据、不是公开 OOD benchmark。
+
 ## 9. 最终结果表
 
 | 项 | 结果 |
@@ -138,6 +158,9 @@
 | 决策 9 任务 | 见 §7（多数弱标签近随机） |
 | 对话 SFT val_loss / ppl | 2.96552 / 19.405 |
 | 对话 SFT stop_rate / avg_rep4 | 0.375 / 0.029（24 条） |
+| **对话 SFT v2（e2，最终） general-only val** | **3.16780**（v1 4.02480；e1 3.14963） |
+| **对话 SFT v2（e2） RP val** | 3.15151（e1 3.11394；v1 2.96552） |
+| **对话 SFT v2（e2）混合 val / ppl** | **3.15601 / 23.48** |
 
 ## 10. 已知限制
 
@@ -147,6 +170,7 @@
 - 未做 SFT 后的 RLHF/DPO/安全对齐；没有滑窗长上下文生成（训练已 4096，但超 4096 不滑窗）。
 - 长短上下文 trade-off：扩展后 1024 val 回退（3.48803→3.59029）；4096 主要改善长文。
 - 锁频期间（用户要求）曾跑到 900MHz；后已解除，最终指标不受影响。
+- 对话 v2：通用数据（alpaca-zh/COIG）也是同源/自建模板，验证指标不是公开 OOD benchmark；60M 下知识问答仍不可靠。新加的 smalltalk/算术是手写小样本，覆盖有限。
 
 ## 11. 复现 / 产物
 
