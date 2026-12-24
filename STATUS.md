@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-24 14:55）**：**长上下文扩展完成** `[CTX DONE] steps=3051 tokens=99975168 elapsed=175.3min`；`ckpt_ctx/latest.pt` step=3050，里程碑 `step_00763/01526/02288/03051.pt` 均在。`eval_longctx(ctx)`：4096 val_loss **2.82422 / ppl 16.85**；按位置 loss 2.9685→2.8169→2.7921→2.7193；tail last1024 full=2.7090 vs 只给1024=2.9813（benefit 0.2723）。`eval_base(ctx_main)` 1024 val_loss **3.59029 / ppl 36.245**（扩展前 main 3.48803，+0.102 → 1024 有回退，属 RoPE θ 调整后的预期代价）。已启动 **Embedding 分支**（GPU 串行）。
+- **当前状态（2026-12-24 15:00 巡检）**：**Embedding 分支训练中**（14:55 启动，PID 9744）：step 250/1875（13.3%），loss 3.02→1.49（每 50 步），~15.2k tok/s，显存 1.80 GB，SM 1905 MHz / 80W / 79°C，预计 ~15:28 完成。base zero-shot recall@1=0.09 / R@5 0.1967 / R@10 0.2708 / MRR 0.1548。上下文扩展/评测已完成（4096 val 2.82422；ctx_main 1024 val 3.59029）。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（2026-12-15 13:15 起改为每小时整点触发，原为每 30 分钟；target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
