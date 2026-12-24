@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-24 16:00 巡检）**：**Decision 分支训练中**（PID 18332）：step 1450/1875（77.3%），loss 6.05，9 任务头；最近 eval@1200 准确率：tone 0.394 / hint 0.429 / 时代 0.456 / 视角 0.719 高于随机，但关系 0.041 / 冲突 0.073 / 题材 0.038 / 开场 0.044 / 调性 0.107 接近随机（弱标签不可预测）。预计 ~16:07 完成（ETA ~7min），之后启动 chat SFT（maxlen 4096、max-batch-tokens 16384）。
+- **当前状态（2026-12-24 16:14）**：**Decision 分支完成**（1875 步，16:12）：tone 0.389/0.401、hint 0.450/0.442、时代 0.448/0.057、视角 0.734/0.491、关系 0.034、冲突 0.075、题材 0.040、开场 0.033、调性 0.108（acc/f1，多数世界级弱标签近随机）。**Chat SFT 已启动**（16:13，job pwsh-83537429122a45c2，PID 3308，`--ckpt ckpt_ctx/latest.pt --maxlen 4096 --max-batch-tokens 16384`）：step 20/1761，loss 3.22，GPU 1905 MHz / 79W / 70°C；预计 ~20-30 分钟。完成后跑 `branches\eval_chat.py --tag chat --maxlen 4096` → 汇总报告。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（2026-12-15 13:15 起改为每小时整点触发，原为每 30 分钟；target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
