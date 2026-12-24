@@ -206,9 +206,9 @@ def main():
         t0 = time.time()
         vl, vn = evaluate()
         print("[CTX eval step 0] val_loss=%.4f ppl=%.2f (%.1fs)" % (vl, math.exp(min(20, vl)), time.time() - t0), flush=True)
-        json.dump({"step": 0, "val_loss": round(vl, 5), "ppl": round(math.exp(min(20, vl)), 3), "tokens": vn},
-                  open(eval_p, "a", encoding="utf-8"), encoding="utf-8")
-        open(eval_p, "a", encoding="utf-8").write(chr(10))
+        with open(eval_p, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"step": 0, "val_loss": round(vl, 5),
+                                "ppl": round(math.exp(min(20, vl)), 3), "tokens": vn}) + "\n")
 
     if start_step >= total_steps:
         print("[CTX INFO] already at step %d >= total %d" % (start_step, total_steps), flush=True)
