@@ -1,0 +1,105 @@
+{
+  "base_ckpt": "branches\\chat_v2_e2\\chat_model.pt",
+  "n_train_examples": 35704,
+  "n_val_examples": 3989,
+  "src_train": {
+    "alpaca_zh": 5148,
+    "sft5k": 4516,
+    "smalltalk": 1248,
+    "identity_aug": 2418,
+    "sft_pilot": 2239,
+    "tavern": 18647,
+    "basic_qa": 36,
+    "coig_zhihu": 277,
+    "arithmetic": 600,
+    "coig_wiki_zgbk": 183,
+    "wiki_intro": 161,
+    "coig_wikihow": 155,
+    "coig_wiki_agri": 36,
+    "coig_wiki_10why": 29,
+    "coig_wiki_digital": 11
+  },
+  "src_val": {
+    "alpaca_zh": 960,
+    "sft_pilot": 261,
+    "sft5k": 484,
+    "coig_wiki_zgbk": 26,
+    "tavern": 2128,
+    "coig_wikihow": 22,
+    "coig_zhihu": 47,
+    "wiki_intro": 45,
+    "coig_wiki_10why": 7,
+    "coig_wiki_agri": 5,
+    "coig_wiki_digital": 4
+  },
+  "supervised_tokens": 5628463,
+  "steps": 2405,
+  "epochs": 1,
+  "batch": 16,
+  "lr": 2e-05,
+  "warmup": 50,
+  "maxlen": 4096,
+  "max_reply": 640,
+  "max_batch_tokens": 16384,
+  "wd": 0.01,
+  "seed": 1234,
+  "elapsed_s": 2064.1,
+  "final": {
+    "step": 2405,
+    "val_loss": 3.15753,
+    "val_ppl": 23.512
+  },
+  "history": [
+    {
+      "step": 250,
+      "val_loss": 3.17423,
+      "val_ppl": 23.909
+    },
+    {
+      "step": 500,
+      "val_loss": 3.1704,
+      "val_ppl": 23.817
+    },
+    {
+      "step": 750,
+      "val_loss": 3.17069,
+      "val_ppl": 23.824
+    },
+    {
+      "step": 1000,
+      "val_loss": 3.16809,
+      "val_ppl": 23.762
+    },
+    {
+      "step": 1250,
+      "val_loss": 3.16389,
+      "val_ppl": 23.662
+    },
+    {
+      "step": 1500,
+      "val_loss": 3.16321,
+      "val_ppl": 23.646
+    },
+    {
+      "step": 1750,
+      "val_loss": 3.16053,
+      "val_ppl": 23.583
+    },
+    {
+      "step": 2000,
+      "val_loss": 3.15976,
+      "val_ppl": 23.565
+    },
+    {
+      "step": 2250,
+      "val_loss": 3.15888,
+      "val_ppl": 23.544
+    },
+    {
+      "step": 2405,
+      "val_loss": 3.15753,
+      "val_ppl": 23.512
+    }
+  ],
+  "template": "<|im_start|>{role}\\n{content}<|im_end|>"
+}
