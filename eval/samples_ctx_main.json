@@ -1,0 +1,22 @@
+[
+  {
+    "prompt": "用户：我今天心情很差，项目又被否了。\n助手：",
+    "completion": "用户：我今天心情很差，项目又被否了。\n助手：我是你们，怎么不跟着一起，大家一起努力，大家一起努力，一起努力。\n大书特书：我的任务是帮大家把事情办好，帮大家不犯错，相信大家一定会同意的。\n大书特书：我是你们，怎么不跟着一起，大家一起努力，大家一起努力，一起努力。\n助手：我是你们，怎么不"
+  },
+  {
+    "prompt": "她端着茶杯走到窗边，雨还在下。",
+    "completion": "她端着茶杯走到窗边，雨还在下。\n\n“你先擦脸。”\n\n“我不擦。”\n\n“你刚才站在窗前，我看见了。”\n\n“看见了。”\n\n“看见了，你没开窗。”\n\n“看见了。”\n\n“看见了什么。”\n\n“没开。”\n\n“那你擦到什么时候。”\n\n“从你进门那一刻开始。”\n\n“然后呢。”\n"
+  },
+  {
+    "prompt": "【世界设定】\n· 急诊科的静音键：每晚三点自动启动。\n【场景】\n深夜的急诊室走廊。\n【正文】\n",
+    "completion": "【世界设定】\n· 急诊科的静音键：每晚三点自动启动。\n【场景】\n深夜的急诊室走廊。\n【正文】\n【人物】\n[n] 护士长（Niuzhi）\n[n] 护士长（Niuzhi）\n[n] 护士长（Niuzhi）\n[n] 护士长（Niuzhi）\n[n] 护士长（Niuzhi）\n[n] 护士长"
+  },
+  {
+    "prompt": "def quicksort(arr):\n",
+    "completion": "def quicksort(arr):\n return (0, -1) * -1)\n\ndef obj(a: tuple[int, int], b: tuple[int, int], e: tuple[int, int]):\n \"\"\"\n Raises a irrelevant sub-class with a single detector.\n\n Args:\n a: tuple ("
+  },
+  {
+    "prompt": "The quick brown fox jumps over the lazy dog.",
+    "completion": "The quick brown fox jumps over the lazy dog.\n\nThe three foxes are Mr. Children's, a chapel of the Maggie River. Many\ncarefully girls and girls who have been watching themselves in\nthe world. A snug came from the chapel and a large blow of gravel and\nthe"
+  }
+]

@@ -1,10 +1,12 @@
 # Nik-60M
 
-60M 级稠密中文聊天基座（**训练进行中**）。d=512 / 15L / 8Q·4KV GQA / FFN1536 / SwiGLU / RMSNorm / RoPE / tied embedding / 24K BPE，参数量 59.49M。
+60M 级稠密中文聊天基座（**2026-12-24 全流程完成**）。d=512 / 15L / 8Q·4KV GQA / FFN1536 / SwiGLU / RMSNorm / RoPE / tied embedding / 24K BPE，参数量 59.49M。
 
 - 进度与里程碑：[STATUS.md](STATUS.md)
 - 设计与决策：[DESIGN_PROPOSAL.md](DESIGN_PROPOSAL.md)、[pipeline/DECISIONS.md](pipeline/DECISIONS.md)
 - 工作区事实/环境：[AGENTS.md](AGENTS.md)
+
+**最终成绩（2026-12-24）**：主预训练 1.2B → 1024→4096 长上下文扩展 → 基座评测 → Embedding / 决策 / 对话 SFT 三分支全部完成。基座（step 24415）1024 val_loss **3.48803 / ppl 32.721**；4096 扩展 val_loss **2.82422 / ppl 16.848**（扩展前同 val 5.02416）；对话 SFT val_loss 2.96552 / ppl 19.405。详见 [REPORT.md](REPORT.md)。
 
 ## 推理（当前 checkpoint 即可试）
 
@@ -15,13 +17,13 @@
 $py = 'D:\DSH-Files-v2\15-模型训练\Nik-60M\env\python\python.exe'
 $env:PYTHONIOENCODING = 'utf-8'
 
-# 单次续写（用最新 checkpoint；训练仍在跑时加 --device cpu）
+# 单次续写（基座；4096 扩展模型用 ckpt_ctx\latest.pt）
 & $py 'src\infer.py' --ckpt 'ckpt\latest.pt' --device cpu --prompt "用户：今天好累。`n助手：" --max-new 100
 
 # 交互式续写（每行独立一次生成；/q 退出）
 & $py 'src\infer.py' --ckpt 'ckpt\latest.pt' --device cpu --interactive
 
-# 训练结束后 GPU 空闲时（auto 会自动选 cuda）
+# GPU 空闲时（auto 会自动选 cuda）
 & $py 'src\infer.py' --ckpt 'ckpt\latest.pt' --prompt "人工智能技术的发展，正在深刻改变" --max-new 120
 ```
 
@@ -31,8 +33,8 @@ $env:PYTHONIOENCODING = 'utf-8'
 
 注意：
 - 词表 24K，使用 `tokenizer/nik24k.model`（SentencePiece）。`<|endoftext|>`=1；聊天类 special token 在预训练中基本没出现，不要指望 chat template 生效。
-- 主训练上下文 1024 token；**主训练结束后先做长上下文扩展 1024→4096（见下节）**，再做基座评测与后训练。生成达到 `max-context` 会截断，未做滑窗长上下文。
-- 截至 0.5B token（step 10173，val_loss 3.76）仍是早期基座，续写会出现重复、逻辑不通，这是训练阶段的正常现象；最终效果以 1.2B 训练结束后的评测为准。
+- 主训练上下文 1024 token；**已完成 1024→4096 长上下文扩展**（见下节），三分支均从扩展后的 `ckpt_ctx/latest.pt` 出发。生成达到 `max-context` 会截断，未做滑窗长上下文。
+- 最终 1.2B 基座 val_loss 3.48803；仍是早期基座（没有 SFT）：续写仍可能重复/跑题，最终对话模型看 `branches/chat/chat_model.pt`。
 - 实测（CPU，RTX 训练同时进行）：0.5B milestone ckpt 约 45~57 tok/s；KV cache 与全量前向 logits 最大差 7.6e-6。
 
 ## 训练
@@ -54,7 +56,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 - **theta 兼容**：扩展 ckpt 里带 `rope_theta`；`eval_base.py` / 三分支 / `infer.py` / `chat.py` / `eval_chat.py` 自动读取（旧 ckpt 缺省仍为 10,000）。`infer.py` / `chat.py` 的 `--max-context` 可设到 4096。
 - **之后**：基座评测与三条分支都改用 `ckpt_ctx/latest.pt`；对话 SFT 用 `--maxlen 4096 --max-batch-tokens 16384`（token-budget 分批：最大 padded 16,384 ≈ 原 16×1024，批数 1,588→1,761）。
 
-## 评测 / 分支（主训练结束后）
+## 评测 / 分支（已完成）
 
 ```powershell
 # 0) 主训练 [DONE] 后先做长上下文扩展，再做评测（GPU 串行）
@@ -82,4 +84,4 @@ $env:PYTHONIOENCODING = 'utf-8'
 & $py 'src\chat.py' --ckpt 'branches\chat\chat_model.pt' --interactive   # 多轮；/reset 清空，/q 退出
 ```
 
-结果待训练结束后写入 `eval/`、`branches/chat/eval_chat.json` 并汇总。
+结果已写入 `eval/`、`branches/chat/eval_chat.json`，并汇总到 [REPORT.md](REPORT.md)。

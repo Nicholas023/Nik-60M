@@ -1,0 +1,93 @@
+{
+  "ckpt": "ckpt_ctx\\latest.pt",
+  "step": 3050,
+  "tokens": 99975168,
+  "params": 59489792,
+  "arch": {
+    "vocab": 24000,
+    "d": 512,
+    "L": 15,
+    "n_heads": 8,
+    "n_kv": 4,
+    "head_dim": 64,
+    "ffn": 1536
+  },
+  "val_loss": 3.59029,
+  "val_ppl": 36.245,
+  "val_tokens": 524288,
+  "per_cat": {
+    "cn_web": {
+      "loss": 4.1616,
+      "ppl": 64.18,
+      "tokens": 49152
+    },
+    "cn_industry": {
+      "loss": 3.7472,
+      "ppl": 42.4,
+      "tokens": 49152
+    },
+    "wiki": {
+      "loss": 3.747,
+      "ppl": 42.39,
+      "tokens": 49152
+    },
+    "lit": {
+      "loss": 4.1993,
+      "ppl": 66.64,
+      "tokens": 49152
+    },
+    "open_rp": {
+      "loss": 5.0784,
+      "ppl": 160.52,
+      "tokens": 49152
+    },
+    "final_train": {
+      "loss": 2.8191,
+      "ppl": 16.76,
+      "tokens": 49152
+    },
+    "webnovel": {
+      "loss": 3.9278,
+      "ppl": 50.79,
+      "tokens": 49152
+    },
+    "cn_intimate": {
+      "error": "cannot mmap an empty file"
+    },
+    "logic_struct": {
+      "loss": 2.8373,
+      "ppl": 17.07,
+      "tokens": 35840
+    },
+    "en_web": {
+      "loss": 2.9884,
+      "ppl": 19.85,
+      "tokens": 49152
+    },
+    "en_fiction": {
+      "loss": 2.9661,
+      "ppl": 19.42,
+      "tokens": 8192
+    },
+    "en_struct": {
+      "loss": 0.8709,
+      "ppl": 2.39,
+      "tokens": 2048
+    },
+    "code_py": {
+      "loss": 1.8196,
+      "ppl": 6.17,
+      "tokens": 49152
+    },
+    "js_ts": {
+      "loss": 1.6091,
+      "ppl": 5.0,
+      "tokens": 49152
+    },
+    "config_shell": {
+      "loss": 1.4217,
+      "ppl": 4.14,
+      "tokens": 19456
+    }
+  }
+}

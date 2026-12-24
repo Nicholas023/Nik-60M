@@ -1,0 +1,65 @@
+{
+  "base": {
+    "recall@1": 0.09,
+    "recall@5": 0.1967,
+    "recall@10": 0.2708,
+    "mrr": 0.1548
+  },
+  "train_pairs": 120000,
+  "val_items": 4892,
+  "val_queries": 1200,
+  "lr": 8e-05,
+  "temp": 0.06,
+  "batch": 64,
+  "history": [
+    {
+      "step": 300,
+      "recall@1": 0.9725,
+      "recall@5": 0.9933,
+      "recall@10": 0.9975,
+      "mrr": 0.9817
+    },
+    {
+      "step": 600,
+      "recall@1": 0.9758,
+      "recall@5": 0.9967,
+      "recall@10": 0.9983,
+      "mrr": 0.9849
+    },
+    {
+      "step": 900,
+      "recall@1": 0.9817,
+      "recall@5": 0.995,
+      "recall@10": 0.9967,
+      "mrr": 0.9879
+    },
+    {
+      "step": 1200,
+      "recall@1": 0.9875,
+      "recall@5": 0.9975,
+      "recall@10": 0.9992,
+      "mrr": 0.992
+    },
+    {
+      "step": 1500,
+      "recall@1": 0.9875,
+      "recall@5": 0.9975,
+      "recall@10": 0.9992,
+      "mrr": 0.9924
+    },
+    {
+      "step": 1800,
+      "recall@1": 0.9833,
+      "recall@5": 0.9983,
+      "recall@10": 0.9992,
+      "mrr": 0.99
+    }
+  ],
+  "final": {
+    "recall@1": 0.9875,
+    "recall@5": 0.9992,
+    "recall@10": 0.9992,
+    "mrr": 0.9928
+  },
+  "steps": 1875
+}

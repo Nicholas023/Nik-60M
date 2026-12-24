@@ -1,6 +1,6 @@
 # Nik-60M 进度日志（自动执行）
 
-> 最近更新：2026-12-15 00:31（Asia/Shanghai）
+> 最近更新：2026-12-24 16:45（Asia/Shanghai）
 
 ## 里程碑
 - [x] 源盘点 / 设计提案（DESIGN_PROPOSAL v1.1）
@@ -14,18 +14,18 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-24 16:14）**：**Decision 分支完成**（1875 步，16:12）：tone 0.389/0.401、hint 0.450/0.442、时代 0.448/0.057、视角 0.734/0.491、关系 0.034、冲突 0.075、题材 0.040、开场 0.033、调性 0.108（acc/f1，多数世界级弱标签近随机）。**Chat SFT 已启动**（16:13，job pwsh-83537429122a45c2，PID 3308，`--ckpt ckpt_ctx/latest.pt --maxlen 4096 --max-batch-tokens 16384`）：step 20/1761，loss 3.22，GPU 1905 MHz / 79W / 70°C；预计 ~20-30 分钟。完成后跑 `branches\eval_chat.py --tag chat --maxlen 4096` → 汇总报告。
+- **当前状态（2026-12-24 16:45 全部完成）**：主预训练 1.2B `[DONE]`（24415 步，1,200,046,080 token）→ 长上下文扩展 `[CTX DONE]`（3051 步，100M token，θ 100000）→ 基座评测（main 3.48803 / ppl 32.721；ctx 4096 2.82422 / ppl 16.848；ctx_main 1024 3.59029；扩展前 main4096 5.02416）→ Embedding（R@1 0.9875 / MRR 0.9928）→ Decision（9 头，弱标签）→ Chat SFT（1761 步，val_loss 2.96552 / ppl 19.405；stop_rate .375 / avg_rep4 .029）→ eval_chat 完成 → 报告已回填。检查点全部保留；每小时巡检已暂停。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（2026-12-15 13:15 起改为每小时整点触发，原为每 30 分钟；target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
 - [x] 推理脚本 `src/infer.py`（KV cache、top-p/top-k、温度、重复惩罚；CPU 45~57 tok/s；0.5B ckpt 已冒烟）
 - [x] 对话 SFT 分支已就绪（2026-12-15 14:00）：`branches/00_prepare_chat_sft.py` → `chat_train.jsonl` 8,912 条记录 / `chat_val.jsonl` 1,000 条（tavern 按 assistant 轮展开后 25,402 / 2,873 条样本）；`branches/train_chat.py`、`branches/eval_chat.py`、`src/chat.py` 已写，CPU 7 步冒烟 + 评测/生成路径冒烟通过。待主训练结束后训练。
 - [x] 长上下文扩展已准备（2026-12-15 17:15）：`pipeline/05_build_longctx.py` 产出 `data/mix/longctx4096.bin`（24,414 块×4096，100.0M token，全部为单文档内整块；val `longval4096.bin` 41 块×4096=168k token）；`src/extend_context.py`（θ=100000，seq 4096，mb2×accum4=32,768 tok/step，3,051 步，lr 6e-5→6e-6，warmup 100）；`src/eval_longctx.py`；theta 已改为从 ckpt 自动读取，已接入 eval_base/branches/chat/infer。待主训练 [DONE] 后先跑扩展，再基座评测与三分支。
-- [ ] 主跑完成（1.200B / step 24415）
-- [ ] **长上下文扩展 1024→4096**（2026-12-15 17:10 用户新增；后训练之前）：`pipeline/05_build_longctx.py` → `src/extend_context.py` → `src/eval_longctx.py`；数据 `data/mix/longctx4096.bin` 已建（24,414 块 × 4096 = 100.0M token，纯文档内整块），θ 10000→100000，LR 6e-5→6e-6，3,051 步；ckpt 在 `ckpt_ctx/`
-- [ ] 基座评测（`src/eval_base.py`，主跑 1.2B 与扩展后两个 ckpt）
-- [ ] Embedding / 决策分支训练与评测（从扩展后的 `ckpt_ctx/latest.pt` 出发）
-- [ ] 对话 SFT 训练与评测（`branches/train_chat.py` → `branches/eval_chat.py`，maxlen 4096 / token-budget batch）
+- [x] 主跑完成（1.200B / step 24415）
+- [x] **长上下文扩展 1024→4096**（2026-12-15 17:10 用户新增；后训练之前）：`pipeline/05_build_longctx.py` → `src/extend_context.py` → `src/eval_longctx.py`；数据 `data/mix/longctx4096.bin` 已建（24,414 块 × 4096 = 100.0M token，纯文档内整块），θ 10000→100000，LR 6e-5→6e-6，3,051 步；ckpt 在 `ckpt_ctx/`
+- [x] 基座评测（`src/eval_base.py`，主跑 1.2B 与扩展后两个 ckpt）
+- [x] Embedding / 决策分支训练与评测（从扩展后的 `ckpt_ctx/latest.pt` 出发）
+- [x] 对话 SFT 训练与评测（`branches/train_chat.py` → `branches/eval_chat.py`，maxlen 4096 / token-budget batch）
 
 ## 语料构建实况（字符，M）
 | 类别 | 目标 chars | 实际 chars | 说明 |
