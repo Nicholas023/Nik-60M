@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-24 16:45 全部完成）**：主预训练 1.2B `[DONE]`（24415 步，1,200,046,080 token）→ 长上下文扩展 `[CTX DONE]`（3051 步，100M token，θ 100000）→ 基座评测（main 3.48803 / ppl 32.721；ctx 4096 2.82422 / ppl 16.848；ctx_main 1024 3.59029；扩展前 main4096 5.02416）→ Embedding（R@1 0.9875 / MRR 0.9928）→ Decision（9 头，弱标签）→ Chat SFT（1761 步，val_loss 2.96552 / ppl 19.405；stop_rate .375 / avg_rep4 .029）→ eval_chat 完成 → 报告已回填。检查点全部保留；每小时巡检已暂停。
+- **当前状态（2026-12-24 17:45 通用对话 SFT v2）**：用户指出 v1 只会 RP 续写、要求补通用聊天数据。已构建 `chat_v2`：80,450 训练样本 / 14.18M 监督 token（alpaca-zh 47,370 + COIG-CQIA 6,255 + wiki_intro 1,455 + smalltalk 79 + 原 RP 25,402）；验证 3,989 样本。5,202 步（同 v1 配置：seq 4096、token-budget 16384、lr 1e-4、1 epoch）。从 `ckpt_ctx/latest.pt` 重训对话分支 → `branches/chat_v2`。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（2026-12-15 13:15 起改为每小时整点触发，原为每 30 分钟；target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
