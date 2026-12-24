@@ -39,3 +39,6 @@ tokenizer/*.txt
 *.out
 branches/smoke_*/
 eval/*smoke*
+
+_release/
+
