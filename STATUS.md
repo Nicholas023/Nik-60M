@@ -51,3 +51,16 @@
 ## 关键事实（实测）
 - 训练目标：24,415 步 × 49,152 token = 1.200B token；按 12.3k tok/s ≈ 27h；
 - 环境/数据/ckpt 都在工作区内；git 只跟踪代码与文档/小结果。
+
+## 发布（2026-12-24）
+
+- GitHub 公开仓库：https://github.com/Nicholas023/Nik-60M （代码、文档、评测 JSON 已推送）
+- **GitHub Release v1.0.0**（pre-release）：https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0 —— 7 个资产：
+ik60m-base-1.2b.pt（714MB）、
+ik60m-ctx4k.pt（714MB）、
+ik60m-chat-sft.pt、
+ik60m-embedding.pt、
+ik60m-decision.pt（各 238MB）、
+ik24k.model/.vocab、SHA256SUMS.txt。
+- 中间 checkpoint（ckpt/ 17 个 + ckpt_ctx/ 4 个）仍在本地，未上传。
+- HF：已装 huggingface_hub 2.8.0；无 HF token，且 huggingface.co 直连 TCP443 超时（hf-mirror.com 可达）——待用户提供 token 再试。
