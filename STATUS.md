@@ -14,7 +14,7 @@
 - [x] tokenize + 三阶段打包：1.200B token；`data/mix/stage{1,2,3}.bin` + `val.bin`；实际配比见 `data/mix/manifest.json`（TOTAL 1200.0 Mtok）
 - [x] smoke test：40 步 3.2min，loss 10.16→8.75，val 9.26→8.61，tok/s 9.3~12.2k，峰值 2.83GB，存档正常
 - [x] **主跑 1.2B 已启动**：以 harness 托管后台任务运行（`pwsh-cae29ebe823f4b09`，日志 `logs/train_main.out`）；实测 12.5k tok/s，GPU 100%/79W/76°C，显存 3.4GB，ETA ~27h；里程碑 0.3B/0.5B/0.6B/1.0B/1.2B（step 6104/10174/12208/20344/24415）
-- **当前状态（2026-12-17 00:44 训练暂停）**：用户要求暂停训练，已停止主训练 job（PID 59368 退出，python 进程 0；GPU 0% / 106 MiB / 7 W，SM 210 MHz；保持不锁频）。停时日志 **step 23750/24415（97.3%）**，stg=3。最后 `ckpt/latest.pt` = **step 23599（tokens=1,159,987,200，00:33:57 落盘，含 opt）**；`--resume` 将从 step 23600 续训，重跑约 150 步（约 10 分钟）。每小时巡检已暂停，等用户说「继续」后恢复。
+- **当前状态（2026-12-24 10:52 自动轮次）**：训练仍按用户 2026-12-17 00:44 的指示**暂停**（已 7 天），未自动续训、未动 GPU；停在 step 23750/24415（97.3%），`ckpt/latest.pt` = step 23599。无 python 进程、GPU 0% / 0 MiB 空闲；每小时巡检 schedule 仍为 paused。等待用户说「继续」：将从 step 23600 续训（重跑 ~150 步，随后剩 665 步 / ~44 分钟到 24415）。等待期间 py_compile 验证了剩余后训练脚本（extend_context、eval_longctx、eval_base、三条分支）均 OK；检查点未删。
 - **夜间降噪（用户要求，2026-12-15 00:28）**：`nvidia-smi -lgc 900,900`（需 danger-full-access 提权）→ SM/Graphics 900 MHz、显存 6001 MHz；功耗 79W→27W、温度 82°C→62°C。锁频对驱动全局生效、重启前有效；**重启或 `nvidia-smi -rgc` 后需重新执行**（低完整性 shell 会报 permission denied）。恢复满速：提权跑 `nvidia-smi -rgc`。
 - **自动巡检**：已创建定时任务 `schedule-647efe80-e504-44ee-885d-f03b5ea87126`（2026-12-15 13:15 起改为每小时整点触发，原为每 30 分钟；target=this_session）；巡检时按训练进度执行里程碑评测/分支/续训，完成后汇总并标记 goal。
 - 注：Start-Process 脱离的进程会在工具调用结束时被回收（已实测），必须用 run_in_background 托管任务。
