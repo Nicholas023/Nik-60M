@@ -55,7 +55,7 @@
 ## 发布（2026-12-24）
 
 - GitHub 公开仓库：https://github.com/Nicholas023/Nik-60M （代码、文档、评测 JSON 已推送）
-- **GitHub Release v1.0.0**（pre-release）：https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0 —— 7 个资产：
+- **GitHub Release v1.0.0**（pre-release）：https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0 —— 8 个资产：
 ik60m-base-1.2b.pt（714MB）、
 ik60m-ctx4k.pt（714MB）、
 ik60m-chat-sft.pt、
