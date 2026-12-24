@@ -8,6 +8,22 @@
 
 **最终成绩（2026-12-24）**：主预训练 1.2B → 1024→4096 长上下文扩展 → 基座评测 → Embedding / 决策 / 对话 SFT 三分支全部完成。基座（step 24415）1024 val_loss **3.48803 / ppl 32.721**；4096 扩展 val_loss **2.82422 / ppl 16.848**（扩展前同 val 5.02416）；对话 SFT val_loss 2.96552 / ppl 19.405。详见 [REPORT.md](REPORT.md)。
 
+## 权重下载（GitHub Release v1.0.0）
+
+权重体积超过 GitHub 普通仓库单文件 100MB 限制，因此以 **GitHub Release 资产**发布：[v1.0.0](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0)（pre-release，研究预览）
+
+| 资产 | 大小 | 说明 |
+|---|---:|---|
+| `nik60m-base-1.2b.pt` | 714 MB | 主预训练最终 ckpt（step 24415，1.2B token，1024 ctx） |
+| `nik60m-ctx4k.pt` | 714 MB | 长上下文扩展 ckpt（step 3051，4096 ctx，θ=100000） |
+| `nik60m-chat-sft.pt` | 238 MB | 对话 SFT 分支（ChatML，用 `src/chat.py`） |
+| `nik60m-embedding.pt` | 238 MB | Embedding 记忆检索分支 |
+| `nik60m-decision.pt` | 238 MB | 决策多任务分类分支 |
+| `nik24k.model` / `nik24k.vocab` | 355 KB / 341 KB | 24K SentencePiece 分词器 |
+| `SHA256SUMS.txt` | — | 各资产 SHA256 校验 |
+
+下载后即可按下方「推理」一节使用。全部中间 checkpoint（`ckpt/` 17 个 step_*.pt、`ckpt_ctx/` 4 个）仍保存在本地，未上传。
+
 ## 推理（当前 checkpoint 即可试）
 
 基座模型**只做续写**：没有指令微调，也没有聊天模板。prompt 尽量贴近预训练语料（如「用户：…\n助手：」）。
