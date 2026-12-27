@@ -2,17 +2,20 @@
 
 > 这份文件记录**环境事实**和**已定的决策**，避免每次重新摸索。
 > 新增机器、目录、数据规模或推翻决策时请更新这里。
-> 最近更新：2026-12-14。
+> 最近更新：2026-12-27（全流程完成后的定稿版；过程见 STATUS.md）。
 
 ## 一、项目定位
 
 Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器人，后续从同一基座分支：
 
 - **Embedding 模型**：聊天记忆的语义检索；
-- **决策模型**：根据聊天上下文判断情绪、关系状态和聊天策略（分类式，非长篇生成）。
+- **决策模型**：根据聊天上下文判断情绪、关系状态和聊天策略（分类式，非长篇生成）；
+- **对话 SFT（2026-12-15 用户新增的第三条分支）**：ChatML 对话模型（`src/chat.py`）。
 
 数据设计的原始约定见 `DATA_PLAN.md`（**未被修改**）；本次调研与优化设计见 `DESIGN_PROPOSAL.md`（v1.1，提案）；
 源盘点见 `SOURCE_MAP.md`。
+
+**当前状态（2026-12-27）**：全流程已于 2026-12-24 完成，权重已发 Hugging Face 与 GitHub Release；最终数字见 `REPORT.md`，详见 §八。
 
 ## 二、本机训练环境（2026-12-14 实测）
 
@@ -25,7 +28,7 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 | 驱动 / CUDA | 驱动 621.14；`nvcc` 13.0 在（训练用 wheel 自带运行时即可，不必依赖它） |
 | CPU | i7-11800H（8 核 16 线程） |
 | 内存 | 15.6 GB（当前可用约 5~6 GB） |
-| 磁盘 | C 盘约 214 GB 空闲，D 盘约 138 GB 空闲 |
+| 磁盘 | 2026-12-27 实测：D 盘约 207 GB 空闲（C 盘未复测） |
 | 系统 | Windows（原生）；**WSL 被拒绝访问（E_ACCESSDENIED）** |
 | Python / torch | **系统无 python**；工作区内 `env\python`（3.12.14，从 DSH 运行时复制）为训练用；**torch 2.11.0+cu130 已装**（在 `env\python\Lib\site-packages`） |
 
@@ -61,13 +64,20 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 | `_tmp/` | 工作区内临时目录（默认 `%TEMP%` 被沙箱拒写，pip 等需把 TMP/TEMP 指到这里） |
 | `_probe_audit2.py` / `_probe_audit3.py` / `_lit_sources_fast.py` | 审计脚本（可弃） |
 | `config.py` | 全局配置：模型架构、SEQ/MB/ACCUM、阶段步数、三阶段配比（**训练与打包共用**） |
-| `src/` | `model.py`（GPT 定义）、`train.py`（训练/续训/评测）、`eval_base.py`（基座评测，待写） |
-| `pipeline/` | `common.py`、`01_build_corpus.py`、`02_build_tok_sample.py`、`03_train_tokenizer.py`、`04_tokenize_pack.py`、`DECISIONS.md`、`build_stats.json`、`token_stats.json` |
-| `STATUS.md` | 进度日志（自动执行） |
-| `data/` | 大文件（gitignore）：`clean/`、`val/`、`tokens/`、`tokens_val/`、`mix/`；配比清单 `data/mix/manifest.json` |
+| `src/` | `model.py`（GPT 定义）、`train.py`（训练/续训/评测）、`eval_base.py`、`extend_context.py`（1024→4096）、`eval_longctx.py`、`infer.py`（基座续写）、`chat.py`（ChatML 对话）、`snapshot_ckpt.py`（未用的快照脚本） |
+| `pipeline/` | `common.py`、`01_build_corpus.py`、`02_build_tok_sample.py`、`03_train_tokenizer.py`、`04_tokenize_pack.py`、`05_build_longctx.py`、`DECISIONS.md`、`build_stats.json`、`token_stats.json`、`longctx_stats.json` |
+| `STATUS.md` | 全流程进度日志（最终更新 2026-12-24；之后只在需要时追加） |
+| `data/` | 大文件（gitignore）：`clean/`、`val/`、`tokens/`、`tokens_val/`、`mix/`；配比清单 `data/mix/manifest.json`；长上下文 `data/mix/longctx4096.bin`（99.98M token）与 `longval4096.bin`（41 块） |
 | `tokenizer/` | `nik24k.model/.vocab`、`nik24k_meta.json`、`train_sample.txt`（大）、`parts/` |
-| `ckpt/`、`logs/` | 训练检查点与日志（gitignore） |
-| 已删除的 `STATUS:` | 原为 0 字节、文件名含 PUA 不可见字符（`\uf02a\uf02aSTATUS\uf03a`）的失败写入遗留，已删除；进度改记 `STATUS.md` |
+| `ckpt/` | 主训练检查点 18 个 `.pt`（latest + 17 个 step_*，含里程碑 6104/10174/12208/20344/24415）；**全部保留不删** |
+| `ckpt_ctx/` | 长上下文检查点 5 个 `.pt`（latest + step_00763/01526/02288/03051）；**全部保留不删** |
+| `eval/` | 最终评测 JSON：`base_eval_main/ctx_main`、`longctx_ctx/main4096`、samples、chat prompts probes 等 |
+| `branches/` | 数据构造 + 三分支：`embedding/`、`decision/`、`chat/`（v1）、`chat_v2/`（e1）、`chat_v2_e2/`（e2）、`chat_v2_1/`（v2.1 推荐）；`branches/data/` 含 `meta.json` 标签表 |
+| `logs/` | 训练/评测日志（gitignore） |
+| `_release/`、`_hf_upload/` | GitHub Release / Hugging Face 上传 staging（gitignore） |
+| 已删除的 `STATUS:` | 原为 0 字节、文件名含 PUA 不可见字符的失败写入遗留，已删除。 |
+
+**发布（2026-12-24）**：Hugging Face https://huggingface.co/NicholasKin/Nik-60M （18 个文件：7 个 `.pt` 权重 + tokenizer/config/README/REPORT/源码）；GitHub 仓库 https://github.com/Nicholas023/Nik-60M ，Release v1.0.0（pre-release）10 个资产。HF 用 `huggingface_hub 2.8.0` 上传（token 从本地文件读取，不入库）。
 
 **git 工作流（2026-12-14 起）**：
 - 仓库已在工作区根初始化（`git -C .`，分支 `main`）。`.gitignore` 排除 `env/`、`data/`、`ckpt/`、`logs/`、`_audit_tmp/`、`tok/`、`_*` 草稿、`*.bin`、`*.pt` 等大文件；**入库的只有代码、文档、小结果 JSON**（`pipeline/*.json`、`tokenizer/*.meta.json`、`eval/*.json`）。
@@ -113,11 +123,11 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 - **英文结构化/提示**（en_struct）：`D:\DSH-Files-v2\15-模型训练\Ling\06-短思考蒸馏V4Pro\02-数据\题库\_raw\toolace.json`（37.15 MB / 11,300 条）、`...\02-数据\包\*.json`（500 个 / 18.4 MB）、`题库\_raw\BFCL_v3_*.json`、`题库\_raw\bfcl_stage.jsonl`。RP-300M 的 `prompts/` 96% 是中文，不可用。
 - **JS/TS、Markdown、JSON/YAML/配置、Python 补充**：扫描本机 `D:\DSH-Files-v2` 下项目（`02-DSH开发`、`03-应用项目`、`11-系统`、`14-养鱼`、`15-模型训练\Ling`、`15-模型训练\RP-300M`）的 `.ts/.tsx/.js/.mjs/.cjs/.md/.json/.yaml/.yml/.toml/.ini/.sh/.ps1/.py`；**排除** `node_modules`（pnpm 嵌套导致 430 万文件，`os.walk` 会卡死）、`.venv`、`.dsh-ops`、`dist`、`build` 等，并跳过 junction/symlink；单个文件 ≤ 300~350 KB。
 - 可用量实测（排除 node_modules/venv）：code 724 MB、config 200 MB、md 521 MB、html/sql 218 MB → 缺口类别供给充足。
-- 离线说明：本机 HTTPS 被拦，不能直接下载 HF 数据；只用本机已有素材。
+- 离线说明：2026-12-14 当时本机 HTTPS 被拦，不能直接下载 HF 数据；只用本机已有素材。
 
 ## 五、已定决策（不要推翻）
 
-1. **目标不变**：60M 中文聊天基座 + Embedding（记忆检索）+ 决策（情绪/关系/策略）两条分支（`DATA_PLAN.md`）。
+1. **目标不变**：60M 中文聊天基座 + Embedding（记忆检索）+ 决策（情绪/关系/策略）两条分支（`DATA_PLAN.md`）；2026-12-15 用户新增第三条对话 SFT 分支。
 2. **词表 24K**（`DATA_PLAN.md`）。实测支持：20K/48K 分词器中文压缩率 0.72/0.60 token/字，插值 24K 约 0.69~0.70；d=512 下 24K embedding 占 20.7%（48K 会到 34.2%）。**24K 保留，32K 为上限，48K 不建议**。
 3. **训练在本机**（RTX 3050 Ti 4 GB），不是云上 3080 Ti；方案与预算按 4 GB 显存与实测 12.3k token/s 约束。
 4. **只训练 24K 一个分词器**：用户先要求「不要直接训练分词器」，后在 2026-12-14 授权「剩下的你全自动执行」，故按设计训练 `tokenizer/nik24k`；不再训练旧版/对照词表（20K/48K 仅作压缩率对照）。
@@ -131,7 +141,7 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 - **torch 来源**：`torch 2.11.0+cu130` 自包含（CUDA 13 DLL 在 `torch/lib`，2.71 GB，无 nvidia-* 外部依赖），从 `Ling\03-推理引擎\FreeToken-main\.venv-ft` 复制；依赖 sympy/networkx/jinja2/fsspec/filelock/setuptools/pyyaml/tqdm/tokenizers/safetensors 亦从该 venv 复制。D 盘另有 `03-应用项目\审美黑箱\.venv`（2.6.0+cu124）、`04-数据库检索\.venv-gpu`（2.14.1+cu130）可作备选；**直接复制比下载快得多**（阿里云 pytorch-wheels ~220 KB/s，2.5 GB 要 3 h）。
 - **RP-300M 的 `.venv` / `.venv-train` 已失效**（指向不存在的 Python312），不要用。
 - **WSL 不可用**（E_ACCESSDENIED）；训练只能 Windows 原生。
-- **HTTPS 被拦，HTTP 通**：pip 用 `--index-url http://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com`。
+- **网络时通时断**：早期 HTTPS 被拦、HTTP 通；pip 用 `--index-url http://mirrors.aliyun.com/pypi/simple/ --trusted-host mirrors.aliyun.com`。后期 `huggingface.co`/`github.com` 可以间歇连上（多试几次），详见下方 HF 发布条目。
 - **pip 临时目录 ACL 报错**（Permission denied）：`_tmp` 上有 `Everyone:(I)(CI)(DENY)(S,DC)`，pip 清理/重命名临时包会失败（偶发能装成功，如 six；装 torch 依赖时失败）。稳妥做法：**从本机已有 venv 复制**（本次做法）或 HTTP 下 wheel 解压（`_pylibs` 即此法）；`_tmp` 里会残留删不掉的 `pip-*` 目录，可忽略。
 - **梯度检查点必须开**：关闭后 60M 峰值 5.55 GB 超出 4 GB，落到 Windows 共享内存分页，吞吐从 12.3k 掉到 920 tok/s（实测）。
 - **沙箱只在工作区可写**：`D:\` 根目录建目录被拒；默认 Temp 被拒写；临时文件放工作区 `_tmp/`。
@@ -145,11 +155,16 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 - **笔记本 75 W 降频**：长时间满载实际吞吐可能低于基准；先 `nvidia-smi dmon` 观察稳定态再报工期。
 - **GPU 锁频（夜间降噪）**：低完整性 sandbox shell 执行 `nvidia-smi -lgc 900,900` 会报 `current user does not have permission`；需用 `pwsh` 的 `sandbox_permissions: "danger-full-access"` 提权执行一次。实测 900 MHz 后功耗 79→27W、温度 82→62°C、吞吐 12.4k→8.5k tok/s（0.69×）。`-lgc` 为驱动全局设置，**重启后失效**；恢复满速用提权 `nvidia-smi -rgc`（2026-12-15 10:05 用户要求解除锁频，已执行，SM 回到 ~1710-1860 MHz / ~60W / ~12.4k tok/s；**之后巡检不要自动重锁**）。`-pl` 功耗墙在本机不可用；`-ac` 已废弃为 no-op。
 
+- **HF 发布 / 网络**：`huggingface_hub 2.8.0` 已装在 `env\python`。`huggingface.co` 与 `github.com` 的 443 时通时断（重试可成功）；`hf-mirror.com` 对 HF token 返回 Invalid user token。上传用 `HfApi(token=...)`（token 在 `C:\Users\Nicholas023\Desktop\HF-token.txt`，**不要打印/入库**）。
+- **`extend_context.py` 的 Py3.12 坑**：`json.dump(..., encoding=...)` 会 TypeError；必须用 `open(..., encoding='utf-8')` 再 `json.dump`（已修）。
+- **外部工作台 zip（2026-12-26）**：`C:\Users\Nicholas023\Documents\Downloads\Nik60M-Windows-x64.zip`（630 MB，解压 0.87 GB，3001 文件）自带 CPU 运行时、embedding/decision 权重和 `meta.json` 标签表；`可选-GPU启动.cmd` 的 CUDA Python 路径硬编码了别人的机器（本机不存在），默认 `启动工作台.cmd` 的 CPU 入口能跑（实测 `/api/status` ready、`has_labels=true`，`/api/decision` 返回中文标签）。它不是聊天 UI。
+- **60M 对话的脆弱性**：换个说法（如把「请介绍一下你自己」说成「你好！简单介绍一下你自己」）就可能从正常变拒绝/跑题；v2.1 只修了常见说法，不能保证泛化。
+
 ## 七、已定稿的执行基线（DESIGN_PROPOSAL v1.1 + DECISIONS，2026-12-14 定稿）
 
 > 以下已按用户授权定稿并执行；与 `DATA_PLAN.md` 初稿的差异见 `DESIGN_PROPOSAL.md` §7 与 `pipeline/DECISIONS.md`。
 
-- **架构**：d=512 / 15 层 / 8Q·4KV GQA / FFN 1536 / SwiGLU / RMSNorm / RoPE / 权重绑定 / 24K → 约 **59.5M**（embedding 12.29M，20.7%）。消融：384d·32L、512d·12L、576d·13L。上下文主训练 1024，长上下文阶段 2048→4096。
+- **架构**：d=512 / 15 层 / 8Q·4KV GQA / FFN 1536 / SwiGLU / RMSNorm / RoPE / 权重绑定 / 24K → 约 **59.5M**（embedding 12.29M，20.7%）。消融：384d·32L、512d·12L、576d·13L。上下文主训练 1024；**长上下文阶段实际只跑 1024→4096**（100M token，θ 10000→100000），未跑 2048 中间段；384d·32L / 512d·12L / 576d·13L 消融未跑。
 - **预训练配比（最终，三阶段见 `config.py`）**：S1 — 中文通用/科普/行业 30%（cn_web 15 + cn_industry 7 + wiki 8）、文学/叙事 16%、对话与 RP 28%（open_rp 7 + final_train 21）、网文 7%、逻辑/结构化 3%、英文 10%、代码与配置 6%；S2 高质量+逻辑/代码；S3 退火偏对话/RP。总体落实约 中文 85% / 英文 9.3% / 代码配置 5.8%。
 - **三阶段**：S1 广谱 75% → S2 高质量+逻辑/代码 15% → S3 退火/对话 10%。
 - **预算**：主跑 **1.0~1.2B token**（Chinchilla 20× = 1.2B；实测约 1.1~1.3 天），0.3B 快速验证（约 7~8 h），15~20M 代理消融；上探上限 2B（约 2 天）；**10B 已排除**（约 9~10 天连续满载）。
@@ -158,17 +173,21 @@ Nik-60M 是一个 **60M 级稠密中文聊天基座**，服务中文聊天机器
 - **NSFW 策略**：强指涉词段落级删除（>35% 段落被删则弃文）；保留亲密/关系描写。
 - **已省略**：15~20M 代理消融、单独 0.3B pilot（并入主跑里程碑）；原因与补偿见 DECISIONS。
 
-## 八、当前执行进度与下一步（自动执行，维护于 STATUS.md）
+## 八、最终状态与交付（2026-12-24 完成；2026-12-27 更新）
 
-- 0. ~~环境 + 吞吐验收~~ 完成；
-- 1. ~~差异与 NSFW 策略定稿~~ 完成（`pipeline/DECISIONS.md`；DATA_PLAN 已附最终执行配比）；
-- 2. 语料清洗/去重/验证集构建：`pipeline/01_build_corpus.py`（输出 `data/clean/`、`data/val/`，统计 `pipeline/build_stats.json`）；
-- 3. 缺口素材并入 9/12/13/14/15 类（同脚本）；
-- 4. 分词器：`pipeline/02_build_tok_sample.py` → `pipeline/03_train_tokenizer.py`（输出 `tokenizer/nik24k.model`、`nik24k_meta.json`）；
-- 5. tokenize + 三阶段打包：`pipeline/04_tokenize_pack.py`（`data/tokens/`、`data/mix/stage{1,2,3}.bin`、`val.bin`、`manifest.json`）；
-- 6. 模型与训练：`src/model.py`、`src/train.py`（配置 `config.py`；ckpt `ckpt/`；日志 `logs/`）；smoke → 全量 1.2B（24,415 步 ≈ 27h）；
-- 7. 基座评测 `src/eval_base.py` → 分支 `branches/embedding`、`branches/decision`。
-- 更细的进度勾选见 `STATUS.md`。
+> 完整数字/样例/局限见 `REPORT.md`；完整过程见 `STATUS.md`。2026-12-24 21:00 后 goal 已 complete、每小时巡检 schedule 已暂停、无 GPU 任务。
+
+- **主训练 1.2B**：`ckpt/step_24415.pt`（step=24414，tokens=1,200,046,080），24,415 步；`eval_base main` **val_loss 3.48803 / ppl 32.721**；里程碑 0.3B/0.5B/0.6B/1.0B 均在（step 6104/10174/12208/20344，`step_06104.pt` … `step_20345.pt`）。1.0B 另有 CPU 评测 val 3.51862。
+- **长上下文扩展**：`ckpt_ctx/latest.pt`（step=3050）+ `step_00763/01526/02288/03051.pt`；3,051 步、99,975,168 token、θ=100000、seq 4096。`eval_longctx ctx` **2.82422 / ppl 16.848**；`eval_longctx main4096`（扩展前同权重）5.02416 / 152.04；尾部 1024 token 上下文收益 +0.2723；`eval_base ctx_main` 的 1024 val 3.59029（较 main 回退 +0.102，属于 trade-off）。
+- **Embedding**：`branches/embedding/emb_model.pt`；同源 val R@1 .9875 / R@5 .9992 / R@10 .9992 / MRR .9928（base zero-shot .09/.1967/.2708/.1548）。**同源构造、词面重叠，指标虚高**，不能当真实检索指标（外部测评见下）。
+- **Decision**：`branches/decision/decision_model.pt`；同源 val：tone acc .3887/f1 .4012、hint .4505/.4420、视角 .7344/.4907、时代 .4481/.0572，其余世界级标签近随机。标签是弱标签/生成前条件；**仅管线验证，不是可用决策模型**。
+- **Chat SFT**：v1 `branches/chat/chat_model.pt`（纯 RP；general-only val 4.0248）→ v2 e1 `branches/chat_v2/`（3.14963）→ e2 `branches/chat_v2_e2/`（3.16780，RP 3.15151）→ **v2.1（当前推荐，HF `nik60m-chat-sft-v2.1.pt`，sha256 dd633e7a…）** `branches/chat_v2_1/`：general 3.24210、RP 3.12521、mixed 3.15750。v2.1 数据集删了 2,312 条拒绝风格样本，加了 2,418 条自我介绍/能力/身份问法增强；常见问法已修，但知识问答/指令跟随/换说法泛化仍差。
+- **外部工作台测评（2026-12-26，`Nik60M-Windows-x64.zip`；只测 embedding/decision，不测 chat）**：
+  - 课本检索 Top1 17.5% vs BM25 70%；AFQMC AUROC 0.5525 vs 字面 Jaccard 0.5958（≈随机，低于字面基线）；四大名著对白找上文 Top1 16.69% vs BM25 36.81%；RP 记忆卡 45/80 vs BM25 72.5%，隐去专名仅 6/40 → **embedding 外域泛化差**，自评 0.9875 是虚高。
+  - 60 条新场景决策：tone Top1 33.3%（多数类 10%）、hint 48.3%（6.7%），其余≈多数类基线 → 只有 tone/hint 有信号；softmax 分数不是置信度。
+  - 速度（测评机是 Ryzen 9950X / RTX 5080，不是训练本机）：CPU 缓存检索 P50 20 ms；决策 64 token 33.6 ms；GPU ~9 ms。
+- **发布**：Hugging Face https://huggingface.co/NicholasKin/Nik-60M （18 个文件，7 个 `.pt` 权重：base、ctx4k、chat v1、chat v2、chat v2.1、embedding、decision）；GitHub https://github.com/Nicholas023/Nik-60M ，Release v1.0.0（pre-release）10 个资产。`ckpt/` 18 个 `.pt`、`ckpt_ctx/` 5 个 `.pt`，**全部保留未删**。
+- **使用**：`src/infer.py` 基座续写；`src/chat.py --ckpt branches/chat_v2_1/chat_model.pt --max-context 4096 --interactive` 对话（或 `--prompt`）。完整命令见 `README.md`。
 
 ## 九、常用路径速查
 
@@ -183,6 +202,9 @@ sentencepiece     D:\DSH-Files-v2\15-模型训练\Nik-60M\_pylibs\sp  （sys.pat
 调查产物          _audit_tmp\{audit-longdocs,gap-inventory,posttrain-assets,web-recipe}
 英文工具调用       D:\DSH-Files-v2\15-模型训练\Ling\06-短思考蒸馏V4Pro\02-数据\{题库,_raw,包}
 真实 TS 源        D:\DSH-Files-v2\02-DSH开发\deepseek-harness-master ; D:\DSH-Files-v2\14-养鱼\SnowLuma源码
+GitHub 仓库       https://github.com/Nicholas023/Nik-60M
+Hugging Face      https://huggingface.co/NicholasKin/Nik-60M
+外部测评 zip      C:\Users\Nicholas023\Documents\Downloads\Nik60M-Windows-x64.zip
 ```
 
 运行工作区脚本示例（cwd 设为工作区，便于相对路径加载模型）：
