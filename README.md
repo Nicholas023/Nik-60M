@@ -1,5 +1,7 @@
 # Nik-60M · Nik Studio
 
+**新增 · Nik-60M-Reasoning v1.1.0-preview.3**：[GitHub 下载](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.3) · [Hugging Face 权重与用法](https://huggingface.co/NicholasKin/Nik-60M/tree/main/reasoning-v1.1.0-preview.3)。六个非商业研究检查点，想看短思考请选 `short`；普通聊天仍用下方 Studio 完整包。
+
 **一个可以在普通个人电脑上离线运行的中文小模型，以及自带聊天与语义记忆检索的本地 Web 工作台。**
 
 59.5M 参数（d=512 / 15 层 / 8Q·4KV GQA / FFN 1536 / SwiGLU / RMSNorm / RoPE / 权重绑定 / 24K SentencePiece）。模型训练已经冻结，不再追加训练；项目进入产品交付阶段。
@@ -32,10 +34,10 @@
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 .\.venv\Scripts\python.exe -m pip install sentencepiece==0.2.3
-\Start-Nik.cmd --device cpu
+.\Start-Nik.cmd --device cpu
 ```
 
-也可以直接运行 `python -X utf8 nik_studio.py --device auto`。Windows 下双击 `Start-Nik.cmd` 即可；启动器优先使用同目录 `.venv`。程序会打印本机访问地址并尝试打开默认浏览器。首次安装依赖需要网络，之后可离线推理。详细说明见 [STUDIO.md](STUDIO.md)。
+也可以直接运行 `python -X utf8 nik_studio.py --device auto`。Windows 下双击 `Start-Nik.cmd` 即可；启动器优先使用同目录 `.venv`。程序会打印本机访问地址并尝试打开默认浏览器。首次安装依赖需要网络，之后可离线推理。详细说明见 [STUDIO.md](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/STUDIO.md)。
 
 ### Python API
 
@@ -70,9 +72,9 @@ Studio 的检索只做向量排序，**不是 BM25 混合检索**；相似度分
 
 ## 许可与来源
 
-- 原创软件代码：[Nik Studio 非商业软件许可](LICENSE)，自定义源码可见许可，仅限非商业用途，商业使用需另行书面许可。
-- 本次精选权重及分词器：[模型与分词器许可](MODEL_LICENSE.md)，按非商业条件发布；不改变第三方条款。
-- 数据来源、署名及已知第三方条款：[THIRD_PARTY.md](THIRD_PARTY.md)。项目权利人已确认训练数据获取与使用符合其适用条件并授权本次发布；不代表独立第三方审查结论。
+- 原创软件代码：[Nik Studio 非商业软件许可](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/LICENSE)，自定义源码可见许可，仅限非商业用途，商业使用需另行书面许可。
+- 本次精选权重及分词器：[模型与分词器许可](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/MODEL_LICENSE.md)，按非商业条件发布；不改变第三方条款。
+- 数据来源、署名及已知第三方条款：[THIRD_PARTY.md](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/THIRD_PARTY.md)。项目权利人已确认训练数据获取与使用符合其适用条件并授权本次发布；不代表独立第三方审查结论。
 - 不打包训练语料、评测原文、私人记忆、运行环境或密钥；PyTorch、SentencePiece 等依赖适用各自许可。
 
 ## 局限
