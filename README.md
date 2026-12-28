@@ -1,8 +1,16 @@
 # Nik-60M｜从零训练的 59.49M 参数中文语言模型
 
-Nik-60M 是一个稠密、仅解码器的 Transformer。主预训练使用 **12 亿 token**，随后用约 **1 亿 token** 将上下文从 1,024 扩展到 4,096。公开的 15 个检查点覆盖基座、对话、短推理、多轮回忆、向量检索与多任务分类。
+Nik-60M 是一个稠密、仅解码器的 Transformer。主预训练使用 **12 亿 token**，随后用约 **1 亿 token** 将上下文从 1,024 扩展到 4,096。另从 8192 上下文扩展基座训练 R2。公开的 17 个检查点覆盖基座、对话、短推理、多轮回忆、向量检索与多任务分类。
 
 [训练报告](https://huggingface.co/NicholasKin/Nik-60M/blob/main/REPORT.md) · [GitHub 源码](https://github.com/Nicholas023/Nik-60M) · [全部权重](https://huggingface.co/NicholasKin/Nik-60M/tree/main) · [短推理 Release](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.3) · [24K 分词器](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/tokenizer/nik24k.model)
+
+## R2 · 原生思考标签与 8192 上下文
+
+[R2-Long（默认）](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/studio-v1.1.0-preview.4/nik60m-r2-long.pt) · [R2-Short](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/studio-v1.1.0-preview.4/nik60m-r2-short.pt) · [Studio 完整包](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.4)
+
+8K 基座（RoPE θ=400000）→ Short → Long。两版在 704 道合成留出题上均完整生成 `<think>...</think>` 和正文，Short 答对 254 题，Long 答对 252 题。Long 在 16 道同模板新记录核验题上均生成 480 token 的正确过程和答案；普通短题思考中位数仅 11 token，不代表通用长推理。
+
+新版 Studio 默认 R2-Long，思考折叠，历史只回传问答。下载 Nik-Studio-R2.zip 并解压到新目录，按 STUDIO.md 安装依赖。权重仅限非商业研究，沿用模型许可与第三方署名要求。
 
 ## 01　模型架构与训练
 
@@ -70,7 +78,7 @@ Short 比 Direct 多答对 **105 题**，平均输出长度约为 2.7 倍。规�
 |---|---|
 | [Chat v1](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-chat-sft.pt) | 角色对话 SFT；通用验证 loss 4.0248。 |
 | [Chat v2](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-chat-sft-v2.pt) | 混入通用问答与寒暄；第二轮通用 loss 3.1678，角色对话 3.1515。 |
-| [Chat v2.1](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-chat-sft-v2.1.pt) | 清理 2,312 条拒绝风格样本，增加 2,418 条身份与能力问法。通用 loss 3.2421，角色对话 3.1252。默认聊天版针对常见问法改善，并非通用 loss 最低。 |
+| [Chat v2.1](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-chat-sft-v2.1.pt) | 清理 2,312 条拒绝风格样本，增加 2,418 条身份与能力问法。通用 loss 3.2421，角色对话 3.1252。旧版聊天模型针对常见问法改善，并非通用 loss 最低。 |
 | [ev31](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-ev31.pt) | 从 Short 继续微调，根据输入记录提取指定实体的值，目标是只回答案。 |
 | [rec160](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-rec160.pt) | 两轮购买物品回忆；新物品专项严格匹配 48/48。 |
 | [dual162](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-dual162.pt) | 双向回忆；历史成对测试 33/36，新措辞 3/12。 |
@@ -100,7 +108,7 @@ python -m pip install torch sentencepiece==0.2.3
 python -X utf8 src/chat.py --ckpt nik60m-r1-short.pt --max-context 1024 --temperature 0 --prompt "小明带了手表，小红带了雨伞，小林带了水杯。请找出小红携带的物品。"
 ```
 
-[Nik Studio 完整包](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.2) 是可选的本地 Web UI，默认 Chat v2.1 与纯向量检索。参见 [安装说明](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/STUDIO.md) 和 [R1 权重切换方法](https://huggingface.co/NicholasKin/Nik-60M/blob/main/reasoning-v1.1.0-preview.3/README.md)。Studio 目录的同名聊天文件是推理导出版，不要覆盖根目录历史检查点。
+[Nik Studio 完整包](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.4) 默认 R2-Long，保留纯向量检索。[安装说明](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.4/STUDIO.md)。
 
 ## 许可与来源
 

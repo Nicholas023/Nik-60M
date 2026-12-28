@@ -1,0 +1,35 @@
+{
+  "short": {
+    "total": 704,
+    "valid": 704,
+    "ended": 704,
+    "exact": 254,
+    "trace_exact": 240,
+    "verbatim_leak": 0,
+    "median": 11.0,
+    "p95": 17,
+    "near500": 0
+  },
+  "chat": {
+    "total": 8,
+    "valid": 8,
+    "ended": 8,
+    "exact": null,
+    "trace_exact": null,
+    "verbatim_leak": 0,
+    "median": 6.0,
+    "p95": 8,
+    "near500": 0
+  },
+  "audit": {
+    "total": 16,
+    "valid": 16,
+    "ended": 16,
+    "exact": 0,
+    "trace_exact": 0,
+    "verbatim_leak": 0,
+    "median": 6.0,
+    "p95": 6,
+    "near500": 0
+  }
+}

@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nik Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#183733;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{width:min(850px,94%);margin:auto;display:flex;flex-direction:column;height:100dvh;padding:22px 0}header,nav,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}strong{font-size:23px;letter-spacing:-1px}strong b{background:#144d41;color:#dbff8b;padding:5px 10px;border-radius:11px}small,label{color:#516862;font-size:13px}nav{padding:18px 0;border-bottom:1px solid #d5ddd3}button,select,textarea{font:inherit;color:inherit}button,select{border:0;border-radius:12px;padding:8px 15px;cursor:pointer;background:#e3e9df;font-size:14px}button:hover{filter:brightness(.95)}button:disabled{opacity:.5;cursor:wait}.on,#send{background:#144d41;color:white}#clear,#send{margin-left:auto}#feed{overflow:auto;min-height:0;flex:1;padding:18px 4px;overflow-wrap:anywhere}article{white-space:pre-wrap;background:white;padding:14px 18px;border-radius:4px 18px 18px;margin:0 0 16px;max-width:88%;width:fit-content}article small{display:block;margin-bottom:4px}.mine{margin-left:auto;background:#e1f2c8;border-radius:18px 4px 18px 18px}.note{width:100%;max-width:100%}.note button{float:right;color:#8e3d2e;background:#fff1eb}h1{font-size:clamp(24px,5vw,38px);margin:8vh 0 6px;letter-spacing:-1px}p{overflow-wrap:anywhere;color:#516862;margin:0 0 18px}form{background:white;padding:14px;border-radius:20px;border:1px solid #ccd7cc;box-shadow:0 8px 25px #163d3110}textarea{resize:vertical;width:100%;border:none;min-height:55px;max-height:25vh;padding:6px}footer{margin-top:10px;font-size:12px;color:#52685d}#status{color:#944626;min-height:25px;font-size:14px}[hidden]{display:none!important}
+@media(max-width:480px){main{padding:10px 0}nav{padding:10px 0}button,select{padding:8px 10px}.row{gap:6px}form{padding:9px}h1{margin-top:4vh}.note button{float:none;display:block;margin:8px 0 0 auto}}
+</style><main><header><strong><b>N</b> Nik Studio</strong><small id="device">正在连接本机…</small></header>
+<nav><button id="chat" class="on">对话</button><button id="mem">记忆库</button><button id="clear">＋ 新对话</button></nav>
+<div id="feed" aria-live="polite"></div><div role="status" id="status"></div>
+<form><textarea aria-label="输入内容" rows="2" placeholder="发消息给 Nik…"></textarea><div class="row">
+<label id="length">生成上限 <select id="limit"><option>32</option><option>128</option><option>512</option><option selected>704</option><option>1024</option></select></label>
+<label id="model" hidden><select id="version" aria-label="检索模型"><option value="4">v4 · 日常</option><option value="5a">v5a · 文档</option></select></label><button hidden type="button" id="save">保存原文</button><button id="send">发送 ↑</button></div></form>
+<footer id="hint"></footer></main><script>
+const $=s=>document.querySelector(s), feed=$("#feed"), input=$("textarea"), statusLine=$("#status");
+let memory=false,busy=false,notes=[],turns=[],draft=["",""],matches=null;
+function add(tag,text,parent=feed,cls=""){const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
+function card(label,text,cls=""){const e=add("article","",feed,cls);add("small",label,e);add("span",text,e);return e}
+function draw(){
+ feed.replaceChildren();
+ if(memory){
+  if(matches){add("p",`v${matches.version} · ${matches.query} · 分数不是置信度，请核对原文`);for(const [t,s] of matches.rows)card(s.toFixed(3),t);add("button","返回全部记忆").onclick=()=>{matches=null;draw()};return}
+  add("p",`本地记忆 · ${notes.length} 条 · 明文保存在当前系统用户目录`);
+  if(!notes.length)add("h1","从一条想记住的小事开始。");
+  for(const [id,t] of notes){const e=card("原文",t,"note");add("button","删除",e).onclick=()=>{if(confirm("确定删除这条记忆？"))run("delete",id)}}
+ }else{
+  if(!turns.length){add("h1","你好，我是 Nik。");add("p","聊天在本机完成。想保存或查找原文，请切换到记忆库。");for(const q of ["你叫什么名字？","你能做什么？"])add("button",q).onclick=()=>{input.value=q;input.focus()}}
+  for(const [q,a,t] of turns){card("你",q,"mine");const panel=add("details","");add("summary","查看思考",panel);add("p",t,panel);card("Nik · R2-Long",a)}feed.scrollTop=feed.scrollHeight
+ }
+}
+function mode(m){draft[+memory]=input.value;memory=m;input.value=draft[+m];matches=null;statusLine.textContent="";
+ $("#mem").classList.toggle("on",m);$("#chat").classList.toggle("on",!m);$("#clear").hidden=$("#length").hidden=m;$("#model").hidden=$("#save").hidden=!m;
+ input.placeholder=m?"输入记忆点保存，或输入问题点搜索…":"发消息给 Nik…";$("#send").textContent=m?"搜索":"发送 ↑";
+ $("#hint").textContent=m?"仅手动保存 · 最多 256 Token · 搜索返回最相近的原文":"对话仅本页保留 · R2-Long · 上下文 8192 Token · 回复可能有误 · Shift + Enter 换行";draw()}
+async function run(op,id){
+ if(busy)return;const text=input.value.trim();if(!text&&!["list","delete"].includes(op)){statusLine.textContent="请先输入内容。";return}
+ if(op==="search"&&!notes.length){statusLine.textContent="记忆库为空，请先保存一条原文。";return}
+ busy=true;document.querySelectorAll("button,textarea,select").forEach(e=>e.disabled=true);statusLine.textContent=op==="chat"?"Nik 正在回复…":"处理中…";
+ try{const r=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,id,text,history:op==="chat"?turns.slice(-12).map(([q,a])=>[q,a]):[],version:$("#version").value,limit:$("#limit").value})});const d=await r.json();if(!r.ok)throw Error(d.error||"请求失败");
+ if(op==="chat"){if(!d.answer)throw Error("模型未生成回复，请换个说法。");turns.push([text,d.answer,d.thought]);input.value=""}
+ else if(op==="search")matches={rows:d.matches,query:text,version:$("#version").value};else{notes=d.notes;matches=null;$("#device").textContent="● 本机 · "+d.device.toUpperCase();if(op==="save")input.value=""}
+ statusLine.textContent=op==="save"?"已保存原文。":"";draw()
+ }catch(e){statusLine.textContent=e.message}finally{busy=false;document.querySelectorAll("button,textarea,select").forEach(e=>e.disabled=false);input.focus()}
+}
+$("#chat").onclick=()=>mode(false);$("#mem").onclick=()=>mode(true);$("#clear").onclick=()=>{if(!turns.length||confirm("清空本页对话？")){turns=[];input.value="";mode(false)}};
+$("#version").onchange=()=>{if(matches){matches=null;draw();statusLine.textContent="模型已切换，请重新搜索。"}};
+$("#save").onclick=()=>run("save");$("form").onsubmit=e=>{e.preventDefault();run(memory?"search":"chat")};
+input.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("form").requestSubmit()}};mode(false);run("list");
+</script></html>
