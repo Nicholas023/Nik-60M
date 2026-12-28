@@ -1,86 +1,107 @@
-# Nik-60M · Nik Studio
+# Nik-60M｜从零训练的 59.49M 参数中文语言模型
 
-**新增 · Nik-60M-Reasoning v1.1.0-preview.3**：[GitHub 下载](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.3) · [Hugging Face 权重与用法](https://huggingface.co/NicholasKin/Nik-60M/tree/main/reasoning-v1.1.0-preview.3)。六个非商业研究检查点，想看短思考请选 `short`；普通聊天仍用下方 Studio 完整包。
+Nik-60M 是一个稠密、仅解码器的 Transformer。主预训练使用 **12 亿 token**，随后用约 **1 亿 token** 将上下文从 1,024 扩展到 4,096。公开的 15 个检查点覆盖基座、对话、短推理、多轮回忆、向量检索与多任务分类。
 
-**一个可以在普通个人电脑上离线运行的中文小模型，以及自带聊天与语义记忆检索的本地 Web 工作台。**
+[训练报告](https://huggingface.co/NicholasKin/Nik-60M/blob/main/REPORT.md) · [GitHub 源码](https://github.com/Nicholas023/Nik-60M) · [全部权重](https://huggingface.co/NicholasKin/Nik-60M/tree/main) · [短推理 Release](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.3) · [24K 分词器](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/tokenizer/nik24k.model)
 
-59.5M 参数（d=512 / 15 层 / 8Q·4KV GQA / FFN 1536 / SwiGLU / RMSNorm / RoPE / 权重绑定 / 24K SentencePiece）。模型训练已经冻结，不再追加训练；项目进入产品交付阶段。
+## 01　模型架构与训练
 
-## 立即下载
+| 组件 | 配置 |
+|---|---|
+| 主干 | 59,489,792 参数，15 层，隐藏维度 512，RMSNorm，因果自注意力 |
+| GQA | 8 个查询头共享 4 组 K/V，每头 64 维 |
+| 前馈层 | SwiGLU，中间维度 1,536 |
+| 词表 | SentencePiece BPE，24,000 项，byte fallback |
+| 权重共享 | 输入词嵌入与输出投影绑定，24,000 × 512 = 12.288M 参数，约占 20.7% |
+| 位置编码 | RoPE，主训练 θ = 10,000，4K 扩展 θ = 100,000 |
 
-| 平台 | 版本 | 内容 |
-|---|---|---|
-| [GitHub Release v1.1.0-preview.2](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.2) | 完整离线预览版 | `Nik-Studio-v1.1.0-preview.2-full.zip`：Web UI、启动器、Chat v2.1、Embedding v4/v5a、24K 分词器、许可与说明 |
-| [Hugging Face · studio-v1.1.0-preview.2](https://huggingface.co/NicholasKin/Nik-60M/tree/main/studio-v1.1.0-preview.2) | 同版本独立目录 | 同上文件的目录形式，可单独下载精选推理权重与分词器 |
-| [GitHub Release v1.1.0-preview.1](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.1) | 纯软件预览版 | 旧版 Web UI 候选包，不含模型；历史版本保留 |
-| [GitHub Release v1.0.0](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0) | 历史研究预览 | Base 1.2B、Context 4K、旧 Chat/Embedding/Decision 权重，保留不覆盖 |
+主训练分广谱预训练（75%）、提高质量及逻辑与代码占比（15%）、偏对话退火（10%）。按计划混合比例，中文约 85%，英文约 9.3%，代码与配置约 5.8%。在单张 RTX 3050 Ti Laptop（4 GB）上使用 BF16、梯度检查点和 AdamW 训练。
 
-三个模型权重均为**重新导出的推理检查点**（只含推理权重与配置），与早期 238MB 训练检查点同名但字节不同；请以各版本目录内的清单为准，不要混放覆盖。
+| 权重下载 | 训练量 | 验证窗口 | Loss ↓ | PPL ↓ |
+|---|---:|---:|---:|---:|
+| [Base](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-base-1.2b.pt) | 24,415 步 · 1,200,046,080 token | 1,024 | 3.48803 | 32.721 |
+| [Context 4K](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-ctx4k.pt) | 续训 3,051 步 · 99,975,168 token | 4,096 | 2.82422 | 16.848 |
 
-## Nik Studio Web UI
+**扩窗的收益与代价。** 上表两行的验证窗口不同。固定在同一 4K 验证集，扩展前后 loss 从 5.02416 降到 2.82422；回到原 1K 验证集，loss 从 3.48803 升到 3.59029。公开的长上下文基座是 4K，不是 8K。
 
-- **聊天**：默认 Chat v2.1，多轮对话、新建对话、32/64/128 生成长度。
-- **记忆库**：手动保存、查看、删除；按向量相似度检索并显示原始记忆文本。
-- **双检索模型**：Embedding v4 定位日常记忆，v5a 为文档检索候选。
-- **本地优先**：服务只监听 `127.0.0.1`，记忆写入当前用户目录的明文 SQLite（`~/.nik-studio.sqlite3`），不调用外部 API。
-- **CPU / CUDA**：支持自动选择，也可显式指定。
+## 02　短思维链：写出中间步骤能改善答案吗？
 
-### 快速启动
+从 Chat v2.1 出发，两个分支使用相同的程序合成问题。[direct](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-direct.pt) 只监督最终答案，[short](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-short.pt) 在答案前增加简短的计算、证据或判断依据。两者都用 ChatML，不依赖 `<think>` 标签。
 
-1. 解压完整包，进入 `Nik-Studio-v1.1.0-preview.2` 目录。
-2. 安装 Python 3.12、PyTorch（本机测试 2.11.0+cu130，CPU 版亦可）和 SentencePiece：
+**同一条输入的本机贪心解码实录**
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-.\.venv\Scripts\python.exe -m pip install sentencepiece==0.2.3
-.\Start-Nik.cmd --device cpu
+```text
+用户    小明带了手表，小红带了雨伞，小林带了水杯。请找出小红携带的物品。
+Direct  答案：手表。
+Short   记录中写着小红带了雨伞。答案：雨伞。
 ```
 
-也可以直接运行 `python -X utf8 nik_studio.py --device auto`。Windows 下双击 `Start-Nik.cmd` 即可；启动器优先使用同目录 `.venv`。程序会打印本机访问地址并尝试打开默认浏览器。首次安装依赖需要网络，之后可离线推理。详细说明见 [STUDIO.md](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/STUDIO.md)。
+这个样例展示了证据提取，不代表算术可靠。另一次输入“计算：2+3”，Short 输出了 `2+3=7。答案：7。`。过程与结论一致，也可能一起出错。
 
-### Python API
+### 704 题同题对照
 
-在完整包目录中：
+| 检查点 | 答对 | 严格准确率 | 平均生成 token | 达到上限 | 通用对话验证 loss ↓ |
+|---|---:|---:|---:|---:|---:|
+| Chat v2.1 | 0 | 0.00% | 21.82 | 184 | 3.2422 |
+| R1-Direct | 137 | 19.46% | 5.78 | 0 | 3.3563 |
+| R1-Short | 242 | **34.38%** | 15.76 | 3 | 3.3623 |
 
-```python
-from nik_engine import Nik
+测试集先于训练集生成，保留测试题及构造键，11 类各 64 题。贪心解码最多 48 token；取最后一个“答案：”之后的文本，没有标记则取整段，去除首尾空白和末尾指定标点后精确匹配。达到上限判错，不给过程分。Chat v2.1 未针对答案格式微调，0 分不等于完全没有答题能力。
 
-nik = Nik(device="auto")
-print(nik.chat("你叫什么名字？"))
-notes = ["我喜欢咖啡。", "备用钥匙在鞋柜。"]
-print(nik.search("备用钥匙在哪？", notes, version="4"))
-print(nik.embed(["你好", "很高兴认识你"]).shape)
+| 任务（每项 64 题） | Direct 答对 | Short 答对 | 差值 |
+|---|---:|---:|---:|
+| 四则运算 | 3 | 5 | +2 |
+| 物品增减 | 0 | 4 | +4 |
+| 传递排序 | 64 | 44 | -20 |
+| 时刻推算 | 2 | 1 | -1 |
+| 阈值规则 | 2 | 44 | +42 |
+| 单位换算 | 9 | 13 | +4 |
+| 记录提取 | 26 | 59 | +33 |
+| 信息不足判断 | 22 | 64 | +42 |
+| 算式组合留出 | 5 | 7 | +2 |
+| 数值范围外推 | 0 | 0 | 0 |
+| 增加运算步骤 | 4 | 1 | -3 |
+
+Short 比 Direct 多答对 **105 题**，平均输出长度约为 2.7 倍。规则、信息不足判断、记录提取三项合计多答对 117 题，其余八项合计少答对 12 题。特别是传递排序从 64 降到 44，数值外推两者均为 0。这里测的是同一生成器下的模板迁移，不是开放域推理基准。
+
+## 03　对话、证据与跨轮回忆
+
+| 权重下载 | 训练目标与观测 |
+|---|---|
+| [Chat v1](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-chat-sft.pt) | 角色对话 SFT；通用验证 loss 4.0248。 |
+| [Chat v2](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-chat-sft-v2.pt) | 混入通用问答与寒暄；第二轮通用 loss 3.1678，角色对话 3.1515。 |
+| [Chat v2.1](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-chat-sft-v2.1.pt) | 清理 2,312 条拒绝风格样本，增加 2,418 条身份与能力问法。通用 loss 3.2421，角色对话 3.1252。默认聊天版针对常见问法改善，并非通用 loss 最低。 |
+| [ev31](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-ev31.pt) | 从 Short 继续微调，根据输入记录提取指定实体的值，目标是只回答案。 |
+| [rec160](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-rec160.pt) | 两轮购买物品回忆；新物品专项严格匹配 48/48。 |
+| [dual162](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-dual162.pt) | 双向回忆；历史成对测试 33/36，新措辞 3/12。 |
+| [mix167](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/reasoning-v1.1.0-preview.3/nik60m-r1-mix167.pt) | 混合问法与代词；普通追问中 22/24 仍只复述物品。 |
+
+后三项是不同的开发回归任务，不能按分数直接排名。它们从当前输入的历史轮次中回忆信息，不具备跨会话持久记忆。R1 系列中需要显式过程时请选择 Short。
+
+## 04　向量检索与决策分类
+
+初版 [Embedding](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-embedding.pt) 使用 512 维均值池化，同源验证 R@1 为 98.75%，但外部课本检索 Top-1 只有 17.5%（BM25：70%）。同源样本的词面重叠会高估迁移能力。v4 使用中文推断、问句匹配等监督，v5a 从 v4 继续训练。
+
+| 权重下载 | 直接问法 | 间接问法 | CMRC 纯向量 Top-1 | 与 BM25 混合 Top-1 |
+|---|---:|---:|---:|---:|
+| [Embedding v4](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/studio-v1.1.0-preview.2/nik60m-embedding-v4.pt) | 22/24 | **18/24** | 38.57% | 73.48% |
+| [Embedding v5a](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/studio-v1.1.0-preview.2/nik60m-embedding-v5a.pt) | 22/24 | 16/24 | **42.21%** | **74.08%** |
+
+日常记忆集为 24 条记录、48 条开发查询。CMRC 2018 使用开发集固定窗口，衡量正确窗口是否排第一，不是生成答案的准确率。混合检索仅为离线实验。
+
+[Decision](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/nik60m-decision.pt) 在共享主干上接 9 个分类头，预测语气、策略、视角等弱标签。同源验证中语气准确率 38.87%、策略 45.05%；60 条新场景分别为 33.3%、48.3%。部分世界设定标签接近随机，不能把 softmax 分数当作校准置信度。
+
+## 05　本地推理与文件格式
+
+权重采用自定义 PyTorch GPT 结构，不是 Transformers 的 `AutoModel` 目录。下面用 [Hugging Face 仓库根目录](https://huggingface.co/NicholasKin/Nik-60M/tree/main) 的 `src/`、`config.py` 和 `tokenizer/nik24k.model`，将 Short 权重下载到根目录。
+
+```bash
+python -m pip install torch sentencepiece==0.2.3
+python -X utf8 src/chat.py --ckpt nik60m-r1-short.pt --max-context 1024 --temperature 0 --prompt "小明带了手表，小红带了雨伞，小林带了水杯。请找出小红携带的物品。"
 ```
 
-Studio 的检索只做向量排序，**不是 BM25 混合检索**；相似度分数只用于排序，不代表事实正确概率。聊天与记忆库相互独立，不会自动把聊天内容写入长期记忆或把检索结果注入对话。
-
-## 精选检查点与实测
-
-| 模型 | 权重文件 | 产品定位 | 已验证表现 |
-|---|---|---|---|
-| Chat v2.1 | `nik60m-chat-sft-v2.1.pt` | 默认聊天 | general-only val loss 3.24210；能回答自我介绍等常见问法，但知识问答、指令跟随与多轮事实复述仍不稳定 |
-| Embedding v4 | `nik60m-embedding-v4.pt` | 日常语义记忆 | 开发集日常记忆直接问法 22/24、间接问法 18/24；CMRC 固定窗口纯向量 Top1 38.57%，与 BM25 混合 73.48% |
-| Embedding v5a | `nik60m-embedding-v5a.pt` | 文档检索候选 | 日常直接 22/24、间接 16/24；CMRC 纯向量 Top1 42.21%，与 BM25 混合 74.08%（Top5 93.33%） |
-| Nik-24K | `tokenizer/nik24k.model` | 分词器 | 24,000 词表，SentencePiece BPE + byte fallback |
-
-说明：
-
-- 24 条日常记忆及 48 条查询是开发回归集，不是独立盲测；CMRC 2018 成绩是公开开发集检索指标，不是生成式问答准确率。
-- Studio 只使用纯向量检索，因此不宣称上述混合检索成绩；混合结果用于说明模型与字面检索的互补价值。
-- 8K 长上下文、Decision 分支与第193号权重均不在本次发布清单；未验收或未发布的权重保留在本地。
+[Nik Studio 完整包](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.2) 是可选的本地 Web UI，默认 Chat v2.1 与纯向量检索。参见 [安装说明](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/STUDIO.md) 和 [R1 权重切换方法](https://huggingface.co/NicholasKin/Nik-60M/blob/main/reasoning-v1.1.0-preview.3/README.md)。Studio 目录的同名聊天文件是推理导出版，不要覆盖根目录历史检查点。
 
 ## 许可与来源
 
-- 原创软件代码：[Nik Studio 非商业软件许可](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/LICENSE)，自定义源码可见许可，仅限非商业用途，商业使用需另行书面许可。
-- 本次精选权重及分词器：[模型与分词器许可](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/MODEL_LICENSE.md)，按非商业条件发布；不改变第三方条款。
-- 数据来源、署名及已知第三方条款：[THIRD_PARTY.md](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/THIRD_PARTY.md)。项目权利人已确认训练数据获取与使用符合其适用条件并授权本次发布；不代表独立第三方审查结论。
-- 不打包训练语料、评测原文、私人记忆、运行环境或密钥；PyTorch、SentencePiece 等依赖适用各自许可。
-
-## 局限
-
-这是研究预览级的 59.5M 模型，不是通用大模型。它可能答错、重复或提前结束；请不要用于医疗、法律、金融等高风险决策。记忆库为本地明文存储，不要保存密码等秘密。
-
-## 历史研发资料
-
-早期研究过程、详细指标、长上下文扩展与实验记录仍在 [REPORT.md](REPORT.md)、[STATUS.md](STATUS.md)、[DESIGN_PROPOSAL.md](DESIGN_PROPOSAL.md) 和 [branches/README.md](branches/README.md)。这些记录描述的是相应历史版本，不代表当前产品已包含全部实验能力；模型训练已停止，旧权重不再覆盖。
+Studio [原创软件](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/LICENSE)、[精选模型及分词器](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/MODEL_LICENSE.md) 与上述六个 R1 实验权重仅供非商业研究，商用须另行取得书面许可。历史版本沿用原有条款，不追溯变更。参见[第三方数据来源、署名与限制](https://huggingface.co/NicholasKin/Nik-60M/blob/main/studio-v1.1.0-preview.2/THIRD_PARTY.md)。
