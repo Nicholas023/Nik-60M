@@ -1,110 +1,84 @@
-# Nik-60M
+# Nik-60M · Nik Studio
 
-60M 级稠密中文聊天基座（**2026-12-24 全流程完成**）。d=512 / 15L / 8Q·4KV GQA / FFN1536 / SwiGLU / RMSNorm / RoPE / tied embedding / 24K BPE，参数量 59.49M。
+**一个可以在普通个人电脑上离线运行的中文小模型，以及自带聊天与语义记忆检索的本地 Web 工作台。**
 
-- 进度与里程碑：[STATUS.md](STATUS.md)
-- 设计与决策：[DESIGN_PROPOSAL.md](DESIGN_PROPOSAL.md)、[pipeline/DECISIONS.md](pipeline/DECISIONS.md)
-- 工作区事实/环境：[AGENTS.md](AGENTS.md)
+59.5M 参数（d=512 / 15 层 / 8Q·4KV GQA / FFN 1536 / SwiGLU / RMSNorm / RoPE / 权重绑定 / 24K SentencePiece）。模型训练已经冻结，不再追加训练；项目进入产品交付阶段。
 
-**最终成绩（2026-12-24）**：主预训练 1.2B → 1024→4096 长上下文扩展 → 基座评测 → Embedding / 决策 / 对话 SFT 三分支全部完成。基座（step 24415）1024 val_loss **3.48803 / ppl 32.721**；4096 扩展 val_loss **2.82422 / ppl 16.848**（扩展前同 val 5.02416）；对话 SFT v1 val_loss 2.96552 / ppl 19.405；**通用对话 v2（e2）general-only val 3.16780**（v1 4.02480 → 明显改善；「你好/你是谁/1+1」已正常）；**对话 v2.1（当前推荐）general-only val 3.24210**（修好「你好！简单介绍一下你自己」，RP val 3.12521）。详见 [REPORT.md](REPORT.md)。
+## 立即下载
 
-## 权重下载（GitHub Release v1.0.0）
+| 平台 | 版本 | 内容 |
+|---|---|---|
+| [GitHub Release v1.1.0-preview.2](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.2) | 完整离线预览版 | `Nik-Studio-v1.1.0-preview.2-full.zip`：Web UI、启动器、Chat v2.1、Embedding v4/v5a、24K 分词器、许可与说明 |
+| [Hugging Face · studio-v1.1.0-preview.2](https://huggingface.co/NicholasKin/Nik-60M/tree/main/studio-v1.1.0-preview.2) | 同版本独立目录 | 同上文件的目录形式，可单独下载精选推理权重与分词器 |
+| [GitHub Release v1.1.0-preview.1](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.1) | 纯软件预览版 | 旧版 Web UI 候选包，不含模型；历史版本保留 |
+| [GitHub Release v1.0.0](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0) | 历史研究预览 | Base 1.2B、Context 4K、旧 Chat/Embedding/Decision 权重，保留不覆盖 |
 
-**Hugging Face**: <https://huggingface.co/NicholasKin/Nik-60M> （同一套权重 + tokenizer，2026-12-24 发布）
+三个模型权重均为**重新导出的推理检查点**（只含推理权重与配置），与早期 238MB 训练检查点同名但字节不同；请以各版本目录内的清单为准，不要混放覆盖。
 
-权重体积超过 GitHub 普通仓库单文件 100MB 限制，因此以 **GitHub Release 资产**发布：[v1.0.0](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.0.0)（pre-release，研究预览）
+## Nik Studio Web UI
 
-| 资产 | 大小 | 说明 |
-|---|---:|---|
-| `nik60m-base-1.2b.pt` | 714 MB | 主预训练最终 ckpt（step 24415，1.2B token，1024 ctx） |
-| `nik60m-ctx4k.pt` | 714 MB | 长上下文扩展 ckpt（step 3051，4096 ctx，θ=100000） |
-| `nik60m-chat-sft.pt` | 238 MB | 对话 SFT v1（RP 数据；ChatML，用 `src/chat.py`） |
-| `nik60m-chat-sft-v2.pt` | 238 MB | 通用对话 SFT v2（e2；前版） |
-| `nik60m-chat-sft-v2.1.pt` | 238 MB | **通用对话 SFT v2.1（当前推荐）**：修复合自我介绍/能力问法 + 拒绝样本清理（ChatML，用 `src/chat.py`） |
-| `nik60m-embedding.pt` | 238 MB | Embedding 记忆检索分支 |
-| `nik60m-decision.pt` | 238 MB | 决策多任务分类分支 |
-| `nik24k.model` / `nik24k.vocab` | 355 KB / 341 KB | 24K SentencePiece 分词器 |
-| `SHA256SUMS.txt` | — | 各资产 SHA256 校验 |
+- **聊天**：默认 Chat v2.1，多轮对话、新建对话、32/64/128 生成长度。
+- **记忆库**：手动保存、查看、删除；按向量相似度检索并显示原始记忆文本。
+- **双检索模型**：Embedding v4 定位日常记忆，v5a 为文档检索候选。
+- **本地优先**：服务只监听 `127.0.0.1`，记忆写入当前用户目录的明文 SQLite（`~/.nik-studio.sqlite3`），不调用外部 API。
+- **CPU / CUDA**：支持自动选择，也可显式指定。
 
-下载后即可按下方「推理」一节使用。全部中间 checkpoint（`ckpt/` 17 个 step_*.pt、`ckpt_ctx/` 4 个）仍保存在本地，未上传。
+### 快速启动
 
-## 推理（当前 checkpoint 即可试）
-
-基座模型**只做续写**：没有指令微调，也没有聊天模板。prompt 尽量贴近预训练语料（如「用户：…\n助手：」）。
-`src/infer.py` 实现了 KV cache 的逐 token 解码；默认 `--device auto`：显存空闲 >1.5GB 用 CUDA，否则用 CPU。
+1. 解压完整包，进入 `Nik-Studio-v1.1.0-preview.2` 目录。
+2. 安装 Python 3.12、PyTorch（本机测试 2.11.0+cu130，CPU 版亦可）和 SentencePiece：
 
 ```powershell
-$py = 'D:\DSH-Files-v2\15-模型训练\Nik-60M\env\python\python.exe'
-$env:PYTHONIOENCODING = 'utf-8'
-
-# 单次续写（基座；4096 扩展模型用 ckpt_ctx\latest.pt）
-& $py 'src\infer.py' --ckpt 'ckpt\latest.pt' --device cpu --prompt "用户：今天好累。`n助手：" --max-new 100
-
-# 交互式续写（每行独立一次生成；/q 退出）
-& $py 'src\infer.py' --ckpt 'ckpt\latest.pt' --device cpu --interactive
-
-# GPU 空闲时（auto 会自动选 cuda）
-& $py 'src\infer.py' --ckpt 'ckpt\latest.pt' --prompt "人工智能技术的发展，正在深刻改变" --max-new 120
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install sentencepiece==0.2.3
+\Start-Nik.cmd --device cpu
 ```
 
-常用参数：`--max-new`（默认 120）、`--temperature`（0=greedy，默认 0.8）、`--top-p`（0.9）、`--top-k`（0=off）、
-`--repetition-penalty`（1.0=off）、`--seed`（42）、`--max-context`（1024，与训练一致）、`--device`（auto/cpu/cuda）、
-`--prompt-file`。空 prompt 会从 `<|endoftext|>` 开始生成。
+也可以直接运行 `python -X utf8 nik_studio.py --device auto`。Windows 下双击 `Start-Nik.cmd` 即可；启动器优先使用同目录 `.venv`。程序会打印本机访问地址并尝试打开默认浏览器。首次安装依赖需要网络，之后可离线推理。详细说明见 [STUDIO.md](STUDIO.md)。
 
-注意：
-- 词表 24K，使用 `tokenizer/nik24k.model`（SentencePiece）。`<|endoftext|>`=1；聊天类 special token 在预训练中基本没出现，不要指望 chat template 生效。
-- 主训练上下文 1024 token；**已完成 1024→4096 长上下文扩展**（见下节），三分支均从扩展后的 `ckpt_ctx/latest.pt` 出发。生成达到 `max-context` 会截断，未做滑窗长上下文。
-- 最终 1.2B 基座 val_loss 3.48803；仍是早期基座（没有 SFT）：续写仍可能重复/跑题，最终对话模型看 `branches/chat/chat_model.pt`。
-- 实测（CPU，RTX 训练同时进行）：0.5B milestone ckpt 约 45~57 tok/s；KV cache 与全量前向 logits 最大差 7.6e-6。
+### Python API
 
-## 训练
+在完整包目录中：
 
-```powershell
-# 续训（必须用 harness run_in_background 托管，不要 Start-Process）
-& $py -u 'src\train.py' --resume
+```python
+from nik_engine import Nik
+
+nik = Nik(device="auto")
+print(nik.chat("你叫什么名字？"))
+notes = ["我喜欢咖啡。", "备用钥匙在鞋柜。"]
+print(nik.search("备用钥匙在哪？", notes, version="4"))
+print(nik.embed(["你好", "很高兴认识你"]).shape)
 ```
 
-当前主跑日志：`logs/train_main.out`，指标 `logs/train_main.jsonl`，验证 `logs/eval_main.jsonl`，检查点 `ckpt/latest.pt`（每 400 步）。
+Studio 的检索只做向量排序，**不是 BM25 混合检索**；相似度分数只用于排序，不代表事实正确概率。聊天与记忆库相互独立，不会自动把聊天内容写入长期记忆或把检索结果注入对话。
 
-## 长上下文扩展（2026-12-15 新增：主训练结束后、后训练之前）
+## 精选检查点与实测
 
-主训练上下文 1024 token 对聊天太短。用户要求在后训练之前先把上下文扩到 **4096**：
+| 模型 | 权重文件 | 产品定位 | 已验证表现 |
+|---|---|---|---|
+| Chat v2.1 | `nik60m-chat-sft-v2.1.pt` | 默认聊天 | general-only val loss 3.24210；能回答自我介绍等常见问法，但知识问答、指令跟随与多轮事实复述仍不稳定 |
+| Embedding v4 | `nik60m-embedding-v4.pt` | 日常语义记忆 | 开发集日常记忆直接问法 22/24、间接问法 18/24；CMRC 固定窗口纯向量 Top1 38.57%，与 BM25 混合 73.48% |
+| Embedding v5a | `nik60m-embedding-v5a.pt` | 文档检索候选 | 日常直接 22/24、间接 16/24；CMRC 纯向量 Top1 42.21%，与 BM25 混合 74.08%（Top5 93.33%） |
+| Nik-24K | `tokenizer/nik24k.model` | 分词器 | 24,000 词表，SentencePiece BPE + byte fallback |
 
-- **数据**：`pipeline/05_build_longctx.py` → `data/mix/longctx4096.bin`（24,414 块 × 4096 = 99.99M token，只取**单篇长文档内部**的整块，文档须 ≥4096 token）+ `data/mix/longval4096.bin`（41 块 = 168k token）；统计见 `pipeline/longctx_stats.json`。
-- **训练**：`src/extend_context.py`，从 `ckpt/step_24415.pt` 出发全参数继续预训练；RoPE θ 10,000→100,000，seq 4096，mb 2 × accum 4 = 32,768 token/步，3,051 步（约 100M token），lr 6e-5→6e-6（warmup 100，cosine），bf16 + 梯度检查点；产出 `ckpt_ctx/latest.pt` 与 25/50/75/100% 里程碑，日志 `logs/train_ctx.out`。
-- **评测**：`src/eval_longctx.py --ckpt ckpt_ctx/latest.pt --tag ctx` → 4096 val loss/ppl、4 段位置分桶、尾部 1024 token 在「满 4096 上下文 vs 只给 1024」下的 loss 差（`context_benefit` 应 >0）。`eval/longctx_<tag>.json`。
-- **theta 兼容**：扩展 ckpt 里带 `rope_theta`；`eval_base.py` / 三分支 / `infer.py` / `chat.py` / `eval_chat.py` 自动读取（旧 ckpt 缺省仍为 10,000）。`infer.py` / `chat.py` 的 `--max-context` 可设到 4096。
-- **之后**：基座评测与三条分支都改用 `ckpt_ctx/latest.pt`；对话 SFT 用 `--maxlen 4096 --max-batch-tokens 16384`（token-budget 分批：最大 padded 16,384 ≈ 原 16×1024，批数 1,588→1,761）。
+说明：
 
-## 评测 / 分支（已完成）
+- 24 条日常记忆及 48 条查询是开发回归集，不是独立盲测；CMRC 2018 成绩是公开开发集检索指标，不是生成式问答准确率。
+- Studio 只使用纯向量检索，因此不宣称上述混合检索成绩；混合结果用于说明模型与字面检索的互补价值。
+- 8K 长上下文、Decision 分支与第193号权重均不在本次发布清单；未验收或未发布的权重保留在本地。
 
-```powershell
-# 0) 主训练 [DONE] 后先做长上下文扩展，再做评测（GPU 串行）
-& $py -u 'src\extend_context.py' --ckpt 'ckpt\step_24415.pt' --out ckpt_ctx --tag ctx
-& $py 'src\eval_longctx.py' --ckpt 'ckpt\latest.pt' --tag main4096    # 扩展前对照（theta 自动取 ckpt，缺省 10000）
-& $py 'src\eval_longctx.py' --ckpt 'ckpt_ctx\latest.pt' --tag ctx
-# 1) 基座评测 + 三分支都用扩展后的 base
-& $py 'src\eval_base.py' --ckpt 'ckpt_ctx\latest.pt' --tag ctx_main
-& $py 'branches\train_embedding.py' --epochs 1 --batch 64 --lr 8e-5 --ckpt ckpt_ctx/latest.pt
-& $py 'branches\train_decision.py' --epochs 1 --batch 64 --lr 6e-5 --maxlen 256 --ckpt ckpt_ctx/latest.pt
-& $py 'branches\train_chat.py' --epochs 1 --batch 16 --lr 1e-4 --ckpt ckpt_ctx/latest.pt --maxlen 4096 --max-batch-tokens 16384
-& $py 'branches\eval_chat.py' --tag chat
-```
+## 许可与来源
 
-三个分支（主训练 `[DONE]` 后 GPU 串行，详见 [branches/README.md](branches/README.md)）：
+- 原创软件代码：[Nik Studio 非商业软件许可](LICENSE)，自定义源码可见许可，仅限非商业用途，商业使用需另行书面许可。
+- 本次精选权重及分词器：[模型与分词器许可](MODEL_LICENSE.md)，按非商业条件发布；不改变第三方条款。
+- 数据来源、署名及已知第三方条款：[THIRD_PARTY.md](THIRD_PARTY.md)。项目权利人已确认训练数据获取与使用符合其适用条件并授权本次发布；不代表独立第三方审查结论。
+- 不打包训练语料、评测原文、私人记忆、运行环境或密钥；PyTorch、SentencePiece 等依赖适用各自许可。
 
-- **Embedding 检索**：基座 mean-pooling + InfoNCE（120K 对，按世界留出 val）。
-- **决策多任务分类**：9 个线性头（tone/hint/关系/冲突/题材/时代/开场/视角/调性）。
-- **对话 SFT（ChatML，v1）**：tavern / sft_pilot / sft5k 三源，训练 25,402 条 / 验证 2,873 条；只对 assistant 回复计 loss；产出 `branches/chat/chat_model.pt`
-- **对话 SFT v2（通用，2026-12-24）**：+ alpaca-zh 47,370 / COIG 6,183 / wiki_intro 1,455 / smalltalk 79；e2 再 smalltalk×16、算术 600、basic_qa 36，合计 80,450→82,271 条。general-only val 4.0248(v1) → 3.1496(e1) → 3.1678(e2)；「你好/你是谁/1+1」已正常，知识问答仍不可靠。
-- **对话 SFT v2.1（2026-12-24 20:35，当前推荐）**：e2 上删 2,312 条拒绝风格样本 + 新增 2,418 条多样化自我介绍/能力/身份问法（35,720 样例 / 5.63M 监督 token，lr 2e-5，2,405 步）。general-only val 3.24210、RP 3.12521、混合 3.15750。**「你好！简单介绍一下你自己」等 3 seeds 稳定答对**；「生日祝福」仍有 2/3 seed 拒绝。推荐权重 `branches/chat_v2_1/chat_model.pt` → HF `nik60m-chat-sft-v2.1.pt`。
+## 局限
 
-对话 SFT 模型的推理入口是 `src/chat.py`（`<|im_start|>role\n…<|im_end|>` 模板，生成在 `<|im_end|>` 停止）：
+这是研究预览级的 59.5M 模型，不是通用大模型。它可能答错、重复或提前结束；请不要用于医疗、法律、金融等高风险决策。记忆库为本地明文存储，不要保存密码等秘密。
 
-```powershell
-& $py 'src\chat.py' --ckpt 'branches\chat_v2_1\chat_model.pt' --max-context 4096 --prompt "你好"     # 推荐：通用对话 v2
-& $py 'src\chat.py' --ckpt 'branches\chat_v2_1\chat_model.pt' --max-context 4096 --interactive   # 多轮；/reset 清空，/q 退出
-# v1（RP 风）: --ckpt branches\chat\chat_model.pt --max-context 4096
-```
+## 历史研发资料
 
-结果已写入 `eval/`、`branches/chat/eval_chat.json`，并汇总到 [REPORT.md](REPORT.md)。
+早期研究过程、详细指标、长上下文扩展与实验记录仍在 [REPORT.md](REPORT.md)、[STATUS.md](STATUS.md)、[DESIGN_PROPOSAL.md](DESIGN_PROPOSAL.md) 和 [branches/README.md](branches/README.md)。这些记录描述的是相应历史版本，不代表当前产品已包含全部实验能力；模型训练已停止，旧权重不再覆盖。
