@@ -1,8 +1,16 @@
 # Nik-60M｜从零训练的 59.49M 参数中文语言模型
 
-Nik-60M 是一个稠密、仅解码器的 Transformer。主预训练使用 **12 亿 token**，随后用约 **1 亿 token** 将上下文从 1,024 扩展到 4,096。另从 8192 上下文扩展基座训练 R2。公开的 17 个检查点覆盖基座、对话、短推理、多轮回忆、向量检索与多任务分类。
+Nik-60M 是一个稠密、仅解码器的 Transformer。主预训练使用 **12 亿 token**，随后用约 **1 亿 token** 将上下文从 1,024 扩展到 4,096。另从 8192 上下文扩展基座训练 R2。公开的 18 个检查点覆盖基座、对话、短推理、多轮回忆、向量检索与多任务分类。
 
 [训练报告](https://huggingface.co/NicholasKin/Nik-60M/blob/main/REPORT.md) · [GitHub 源码](https://github.com/Nicholas023/Nik-60M) · [全部权重](https://huggingface.co/NicholasKin/Nik-60M/tree/main) · [短推理 Release](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.3) · [24K 分词器](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/tokenizer/nik24k.model)
+
+## R2.1-Context · 收官研究版
+
+[权重](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/context-v1.1.0-preview.5/nik60m-r21-context.pt) · [更新脚本与评测](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.5)
+
+从 R2-Long 续训 616 步，20,010 条合成样本，1,796,535 个非填充 token。对比原版与新版（含系统提示）：多轮信息更新从 1/16 提升到 16/16，24 项核验的过程与答案均保持 4/4。面对正确和错误的算术质疑，新版分别仅答对 3/16、2/16。插入 1200、4200、7200 token 干扰后各找回一次目标物品，不代表稳定的通用 8K 记忆。
+
+使用方法：解压 [preview.4 完整包](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.4) 到新目录，按包内说明安装依赖。将本版的 `nik_engine.py`、`nik_studio.py` 替换到该副本根目录，并放入 `nik60m-r21-context.pt`。运行 `python -X utf8 nik_studio.py --context --device auto`；不加 `--context` 仍用 R2-Long。沿用非商业许可和第三方署名要求。
 
 ## R2 · 原生思考标签与 8192 上下文
 

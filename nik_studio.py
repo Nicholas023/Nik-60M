@@ -9,9 +9,22 @@ from nik_engine import Nik, torch
 
 
 def serve(nik, database):
-    db = sqlite3.connect(database)
+    temporary = False
+    try:
+        db = sqlite3.connect(database)
+    except sqlite3.OperationalError as exc:
+        if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_CANTOPEN:
+            raise
+        print("无法打开记忆库，本次记忆仅临时保存，退出即清空。", flush=True)
+        db = sqlite3.connect(":memory:")
+        temporary = True
     db.execute("CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT UNIQUE)")
     page = Path(__file__).with_name("nik_studio.html").read_bytes()
+
+    if nik.context:
+        page = page.replace(b"R2-Long", b"R2.1-Context")
+    if temporary:
+        page = page.replace("仅手动保存".encode(), "临时记忆，退出即清空".encode())
 
     def handle(req):
         op = req["op"]
@@ -80,9 +93,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--context", action="store_true", help="Use experimental R2.1-Context")
     args = parser.parse_args()
     torch.set_num_threads(4)
-    httpd, conn, url = serve(Nik(device=args.device), Path.home() / ".nik-studio.sqlite3")
+    httpd, conn, url = serve(Nik(device=args.device, context=args.context), Path.home() / ".nik-studio.sqlite3")
     print("Nik Studio •", url, "• Ctrl+C 停止", flush=True)
     try:
         if not args.no_browser:

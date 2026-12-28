@@ -10,8 +10,9 @@ import sentencepiece as spm
 
 
 class Nik:
-    def __init__(self, root=ROOT, device="auto"):
+    def __init__(self, root=ROOT, device="auto", context=False):
         self.root = Path(root)
+        self.context = context
         self.device = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
         self.sp = spm.SentencePieceProcessor(model_proto=(self.root / "tokenizer/nik24k.model").read_bytes())
         self.models = {}
@@ -23,6 +24,8 @@ class Nik:
                 "4": ("embedding-v4", "embedding_v4"),
                 "5a": ("embedding-v5a", "embedding_v5a"),
             }[key]
+            if key == "chat" and self.context:
+                name, local = "r21-context", "chat_r21_context/chat_model"
             path = self.root / f"nik60m-{name}.pt"
             if not path.exists():
                 path = self.root / f"branches/{local}.pt"
@@ -44,14 +47,16 @@ class Nik:
         if not 1 <= limit <= 1024:
             raise ValueError("生成长度须在 1 至 1024 之间。")
         user, bot = ([9] + self.sp.encode(role + chr(10)) for role in ("user", "assistant"))
+        prefix = [9] + self.sp.encode("system" + chr(10)) + self.sp.encode("你是Nik，一个中文助手。结合对话回答，遇到质疑先核实。") + [10] if self.context else []
         ids = user + self.tokens(question) + [10] + bot
-        if len(ids) + limit > 8192:
+        if len(prefix) + len(ids) + limit > 8192:
             raise ValueError("消息过长，请分段发送。")
         for q, a in reversed(history):
             turn = user + self.tokens(q) + [10] + bot + self.tokens(a) + [10]
-            if len(turn) + len(ids) + limit > 8192:
+            if len(turn) + len(prefix) + len(ids) + limit > 8192:
                 break
             ids = turn + ids
+        ids = prefix + ids
         m, rope = self.model("chat")
         answer = []
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.device == "cuda" and torch.cuda.is_bf16_supported()):

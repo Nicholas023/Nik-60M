@@ -13,3 +13,11 @@
 Windows 推荐先在解压目录运行 `python -m venv .venv`，用 `.venv\Scripts\python.exe -m pip` 安装上述依赖。启动器优先使用该环境，否则使用 PATH 中的 Python。可先用 `Start-Nik.cmd --help` 检查环境，再运行 `Start-Nik.cmd --device cpu --no-browser` 并打开终端显示的本机地址。
 
 原创代码仅限非商业用途，详见 [软件许可](LICENSE)；精选权重和分词器按[模型许可说明](MODEL_LICENSE.md)提供。第三方来源与已知条款见[来源说明](THIRD_PARTY.md)。
+
+## R2.1-Context · 收官研究版
+
+[权重](https://huggingface.co/NicholasKin/Nik-60M/resolve/main/context-v1.1.0-preview.5/nik60m-r21-context.pt) · [更新脚本与评测](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.5)
+
+从 R2-Long 续训 616 步，20,010 条合成样本，1,796,535 个非填充 token。对比原版与新版（含系统提示）：多轮信息更新从 1/16 提升到 16/16，24 项核验的过程与答案均保持 4/4。面对正确和错误的算术质疑，新版分别仅答对 3/16、2/16。插入 1200、4200、7200 token 干扰后各找回一次目标物品，不代表稳定的通用 8K 记忆。
+
+使用方法：解压 [preview.4 完整包](https://github.com/Nicholas023/Nik-60M/releases/tag/v1.1.0-preview.4) 到新目录，按包内说明安装依赖。将本版的 `nik_engine.py`、`nik_studio.py` 替换到该副本根目录，并放入 `nik60m-r21-context.pt`。运行 `python -X utf8 nik_studio.py --context --device auto`；不加 `--context` 仍用 R2-Long。沿用非商业许可和第三方署名要求。
